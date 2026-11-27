@@ -5,6 +5,7 @@ import { debugLog } from "@/super-admin-auth/utils/debug";
 import { SCHOOLS_ENDPOINTS } from "../api";
 import type { CreateSchoolValues } from "../schemas";
 import type { ApiSchool, ApiSchoolsOverviewResponse, School, SchoolStatus, SchoolsListData } from "../types";
+import type { ApiSuspendResponse } from "../types/actions";
 import { mockBuildSchool, mockDelay } from "../data/mockApi";
 import { mapSchoolsData } from "../utils/mapSchools";
 
@@ -86,7 +87,7 @@ export const useCreateSchool = () => {
   });
 };
 
-// Factory for the by-id actions (keeps this file short)
+// Factory for the by-id actions that are still mocked (keeps this file short)
 function createSchoolAction(
   run: (id: string) => Promise<unknown>,
   apply?: (schools: School[], id: string) => School[]
@@ -102,30 +103,39 @@ function createSchoolAction(
   };
 }
 
-export const useSuspendSchool = createSchoolAction(async () => {
-  // TODO: Replace with actual API call
-  // return apiFetch(SCHOOLS_ENDPOINTS.SUSPEND(id), { method: "POST" });
-  await mockDelay(700);
-}, setStatus("Suspended"));
+// LIVE: POST /platform/schools/<tenant_uuid>/suspend/  (verified: 200, overview reflects it at once)
+// Callers still pass the numeric school id; the tenant_uuid is looked up from the cached list.
+export const useSuspendSchool = () => {
+  const qc = useQueryClient();
+  return useMutation<ApiSuspendResponse, Error, string>({
+    mutationFn: async (id) => {
+      const school = qc.getQueryData<SchoolsListData>(SCHOOLS_KEY)?.schools.find((s) => s.id === id);
+      if (!school?.tenantUuid) throw new Error("This school can't be suspended from here yet. Refresh and try again.");
+      return apiFetch<ApiSuspendResponse>(SCHOOLS_ENDPOINTS.SUSPEND(school.tenantUuid), { method: "POST" });
+    },
+    // Refetch so status, stat cards and the Suspended page all come from the server
+    onSuccess: () => qc.invalidateQueries({ queryKey: SCHOOLS_KEY }),
+  });
+};
 
+// TODO: still mocked. Replace when the endpoint ships (use tenantUuid like suspend).
 export const useReactivateSchool = createSchoolAction(async () => {
-  // TODO: Replace with actual API call
-  // return apiFetch(SCHOOLS_ENDPOINTS.REACTIVATE(id), { method: "POST" });
+  // return apiFetch(SCHOOLS_ENDPOINTS.REACTIVATE(tenantUuid), { method: "POST" });
   await mockDelay(700);
 }, setStatus("Active"));
 
+// TODO: still mocked
 export const useDeleteSchool = createSchoolAction(
   async () => {
-    // TODO: Replace with actual API call
-    // return apiFetch(SCHOOLS_ENDPOINTS.DETAIL(id), { method: "DELETE" });
+    // return apiFetch(SCHOOLS_ENDPOINTS.DETAIL(tenantUuid), { method: "DELETE" });
     await mockDelay(700);
   },
   (schools, id) => schools.filter((s) => s.id !== id)
 );
 
+// TODO: still mocked. The backend must return a short-lived, audited token,
+// then open the school's site with it in a new tab.
 export const useImpersonateSchoolAdmin = createSchoolAction(async () => {
-  // TODO: Replace with actual API call. The backend must return a short-lived, audited token,
-  // then open the school's site with it in a new tab.
-  // return apiFetch(SCHOOLS_ENDPOINTS.IMPERSONATE(id), { method: "POST" });
+  // return apiFetch(SCHOOLS_ENDPOINTS.IMPERSONATE(tenantUuid), { method: "POST" });
   await mockDelay(700);
 });
