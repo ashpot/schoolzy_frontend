@@ -1,4 +1,5 @@
 import { useId, useMemo, type ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -7,6 +8,7 @@ import { cn } from "@/shared/utils/cn";
 import Button from "@/shared/ui/Button";
 import FormInput from "@/shared/ui/FormInput";
 import SubmitButton from "@/shared/ui/SubmitButton";
+import { SA_PATHS } from "@/usersDashboard/super-admin/shared/config/saPaths";
 import { toneIconTile, type Tone } from "@/usersDashboard/super-admin/shared/utils/tones";
 import {
   useDeleteSchool,
@@ -78,6 +80,7 @@ interface SchoolActionModalProps {
 
 export default function SchoolActionModal({ action, school, onClose }: SchoolActionModalProps) {
   const titleId = useId();
+  const navigate = useNavigate();
   const copy = COPY[action];
   const Icon = copy.icon;
 
@@ -107,7 +110,13 @@ export default function SchoolActionModal({ action, school, onClose }: SchoolAct
   });
 
   const onSubmit = () => {
-    mutation.mutate(school.id, { onSuccess: onClose });
+    mutation.mutate(school.id, {
+      onSuccess: () => {
+        onClose();
+        // A deleted school can't be shown on its own detail page any more.
+        if (action === "delete") navigate(SA_PATHS.schools);
+      },
+    });
   };
 
   return (

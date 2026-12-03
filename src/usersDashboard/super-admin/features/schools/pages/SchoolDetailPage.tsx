@@ -20,6 +20,7 @@ import SubscriptionTab from "../components/school-detail/SubscriptionTab";
 import ActivityTab from "../components/school-detail/ActivityTab";
 import RenewSubscriptionModal from "../components/school-detail/RenewSubscriptionModal";
 import SchoolActionModal from "../components/all-schools/SchoolActionModal";
+import EditSchoolModal from "../components/all-schools/EditSchoolModal";
 
 export default function SchoolDetailPage() {
   const { schoolId = "" } = useParams();
@@ -27,12 +28,23 @@ export default function SchoolDetailPage() {
   const { data: school, isLoading, isError, error, refetch } = useSchoolDetail(schoolId);
   const [dialog, setDialog] = useState<DetailDialog | null>(null);
   const tab = parseTab(params.get("tab"));
+  const editing = params.get("mode") === "edit"; // set by "Edit School" in the list menu
 
   const changeTab = (t: DetailTab) =>
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
         next.set("tab", t);
+        return next;
+      },
+      { replace: true }
+    );
+
+  const closeEdit = () =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("mode");
         return next;
       },
       { replace: true }
@@ -91,6 +103,9 @@ export default function SchoolDetailPage() {
         {dialog && dialog !== "renew" && (
           <SchoolActionModal key={dialog} action={dialog} school={school} onClose={() => setDialog(null)} />
         )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {editing && <EditSchoolModal key="edit" school={school} onClose={closeEdit} />}
       </AnimatePresence>
     </motion.div>
   );
