@@ -9,16 +9,38 @@ import { runProbe } from "../runProbe";
 
 // TODO: Delete this page, runProbe.ts and probes.ts once every endpoint is integrated.
 
-async function readRaw(tenantUuid: string) {
+const newStamp = () => String(Date.now()).slice(-8);
+
+interface RawState {
+  found: boolean;
+  status?: string;
+  name?: string;
+  code?: string | null;
+  totalSchools?: number;
+  note?: string;
+}
+
+async function readRaw(tenantUuid: string): Promise<RawState> {
   try {
     const res = await apiFetch<ApiSchoolsOverviewResponse>(SCHOOLS_ENDPOINTS.LIST);
+    const total = (res.data as unknown as { overview?: { total_schools?: number } }).overview?.total_schools;
     const hit = res.data.schools.results.find((s) => s.tenant_uuid === tenantUuid);
-    return hit
-      ? { found: true, status: hit.status, name: hit.name }
-      : { found: false, note: "Not on page 1 of the overview list" };
+    if (!hit) return { found: false, totalSchools: total, note: "Not on page 1 of the overview list" };
+    return {
+      found: true,
+      status: hit.status,
+      name: hit.name,
+      code: (hit as unknown as { code?: string | null }).code ?? null,
+      totalSchools: total,
+    };
   } catch (e) {
     return { found: false, note: e instanceof Error ? e.message : "overview call failed" };
   }
+}
+
+function createdUuid(raw: unknown): string {
+  const data = (raw as { data?: { school?: { tenant_uuid?: string } } } | null)?.data;
+  return data?.school?.tenant_uuid ?? "";
 }
 
 export default function EndpointProbePage() {
@@ -28,7 +50,8 @@ export default function EndpointProbePage() {
   const [picked, setPicked] = useState("");
   const [override, setOverride] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [output, setOutput] = useState("Nothing yet. Pick a school and run the probe.");
+  const [stamp, setStamp] = useState(newStamp);
+  const [output, setOutput] = useState("Nothing yet. Pick a probe and run it.");
   const [running, setRunning] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -38,18 +61,38 @@ export default function EndpointProbePage() {
   const uuid = override.trim() || picked;
   const needsConfirm = probe.destructive && !override.trim();
   const confirmed = !needsConfirm || (school && confirm.trim() === school.name);
+  const canRun = !running && confirmed && (!probe.needsSchool || Boolean(uuid));
 
   const run = async () => {
     setRunning(true);
     setCopied(false);
-    const before = await readRaw(uuid);
-    const report = await runProbe(probe, uuid);
-    const after = await readRaw(uuid);
-    const full = { ...report, dependency: { source: "GET /platform/schools/overview/", tenantUuid: uuid }, stateBefore: before, stateAfter: after };
+    const before = probe.needsSchool ? await readRaw(uuid) : await readRaw("");
+    const ctx = {
+      tenantUuid: uuid,
+      schoolName: before.name ?? school?.name ?? "",
+      schoolCode: before.code ?? "",
+      stamp,
+    };
+    const { report, raw } = await runProbe(probe, ctx);
+    const newUuid = createdUuid(raw);
+    const after = await readRaw(probe.needsSchool ? uuid : newUuid);
+    const full = {
+      ...report,
+      ctxUsed: ctx,
+      dependency: { source: "GET /platform/schools/overview/", tenantUuid: uuid || null },
+      createdTenantUuid: newUuid || null,
+      stateBefore: probe.needsSchool ? before : { totalSchools: before.totalSchools },
+      stateAfter: after,
+    };
     const text = JSON.stringify(full, null, 2);
     console.log("PROBE_REPORT\n" + text);
     setOutput(text);
     await qc.invalidateQueries({ queryKey: SCHOOLS_KEY });
+    if (newUuid) {
+      setPicked(newUuid); // auto-select the school we just created
+      setOverride("");
+      setConfirm("");
+    }
     setRunning(false);
   };
 
@@ -71,9 +114,14 @@ export default function EndpointProbePage() {
         {PROBES.map((p) => <option key={p.id} value={p.id}>{p.method} · {p.title}</option>)}
       </select>
 
+      <div className="flex items-center gap-3 text-xs text-text-secondary">
+        <span>Session stamp: <code className="font-mono">{stamp}</code> (probe school code: probe{stamp})</span>
+        <button type="button" onClick={() => setStamp(newStamp())} className="rounded-lg border border-border-line02 px-3 py-1">New stamp</button>
+      </div>
+
       <div className="grid gap-4 md:grid-cols-2">
         <label className="space-y-1.5 text-sm">
-          <span className="font-medium text-label">School (tenant_uuid comes from the overview call)</span>
+          <span className="font-medium text-label">School {probe.needsSchool ? "(required)" : "(not needed for this probe)"}</span>
           <select value={picked} onChange={(e) => { setPicked(e.target.value); setConfirm(""); }} disabled={isLoading} className="select-field w-full">
             <option value="">{isLoading ? "Loading schools..." : "Select a school"}</option>
             {schools.map((s) => <option key={s.id} value={s.tenantUuid}>{s.name} · {s.status} · {s.tenantUuid.slice(0, 8)}</option>)}
@@ -93,7 +141,7 @@ export default function EndpointProbePage() {
       )}
 
       <div className="flex gap-3">
-        <button type="button" onClick={run} disabled={running || !uuid || !confirmed} className="rounded-xl bg-bg-dark px-6 py-2.5 text-sm text-white disabled:opacity-40">
+        <button type="button" onClick={run} disabled={!canRun} className="rounded-xl bg-bg-dark px-6 py-2.5 text-sm text-white disabled:opacity-40">
           {running ? "Running…" : `Run ${probe.title}`}
         </button>
         <button type="button" onClick={copy} className="rounded-xl border border-border-line02 px-6 py-2.5 text-sm">{copied ? "Copied" : "Copy report"}</button>
