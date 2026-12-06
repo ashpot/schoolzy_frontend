@@ -1,21 +1,26 @@
 import { motion } from "framer-motion";
-import { ChevronDown, Download, Plus, Search } from "lucide-react";
+import { ChevronDown, Download, Loader2, Plus, Search } from "lucide-react";
 import Button from "@/shared/ui/Button";
 import { fadeUp } from "../../animations/variants";
-import type { FilterDef } from "../../types";
+import type { SchoolOption, UserStatusFilter } from "../../types";
 
 interface UsersToolbarProps {
   searchPlaceholder: string;
   search: string;
   onSearch: (v: string) => void;
-  filters: FilterDef[];
-  values: Record<string, string>;
-  options: Record<string, string[]>;
-  onFilter: (key: string, v: string) => void;
+  schools: SchoolOption[];
+  school: string;
+  onSchool: (v: string) => void;
+  status: UserStatusFilter;
+  onStatus: (v: UserStatusFilter) => void;
   onExport: () => void;
   exportDisabled: boolean;
+  exporting: boolean;
   onInvite?: () => void;
 }
+
+const select =
+  "select-field appearance-none pr-10";
 
 export default function UsersToolbar(p: UsersToolbarProps) {
   return (
@@ -34,27 +39,39 @@ export default function UsersToolbar(p: UsersToolbarProps) {
       </div>
 
       <div className="flex flex-wrap items-center gap-4">
-        {p.filters.map((f) => (
-          <label key={f.key} className="flex items-center gap-3 text-sm font-medium text-text-secondary">
-            <span>{f.label}</span>
-            <span className="relative">
-              <select
-                value={p.values[f.key] ?? "All"}
-                onChange={(e) => p.onFilter(f.key, e.target.value)}
-                className="select-field appearance-none pr-10"
-              >
-                {(p.options[f.key] ?? ["All"]).map((o) => (
-                  <option key={o} value={o}>{o}</option>
-                ))}
-              </select>
-              <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-text-muted" aria-hidden />
-            </span>
-          </label>
-        ))}
+        <label className="flex items-center gap-3 text-sm font-medium text-text-secondary">
+          <span>School</span>
+          <span className="relative">
+            <select value={p.school} onChange={(e) => p.onSchool(e.target.value)} className={select}>
+              <option value="">All</option>
+              {p.schools.map((s) => (
+                <option key={s.value} value={s.value}>{s.label}</option>
+              ))}
+            </select>
+            <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-text-muted" aria-hidden />
+          </span>
+        </label>
+
+        <label className="flex items-center gap-3 text-sm font-medium text-text-secondary">
+          <span>Status</span>
+          <span className="relative">
+            <select value={p.status} onChange={(e) => p.onStatus(e.target.value as UserStatusFilter)} className={select}>
+              <option value="All">All</option>
+              <option value="Locked">Locked</option>
+            </select>
+            <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-text-muted" aria-hidden />
+          </span>
+        </label>
 
         <div className="ml-auto flex items-center gap-3">
-          <Button type="button" variant="outline" leftIcon={<Download size={16} />} onClick={p.onExport} disabled={p.exportDisabled}>
-            Export
+          <Button
+            type="button"
+            variant="outline"
+            leftIcon={p.exporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+            onClick={p.onExport}
+            disabled={p.exportDisabled || p.exporting}
+          >
+            {p.exporting ? "Exporting…" : "Export"}
           </Button>
           {p.onInvite && (
             <Button type="button" variant="primary" leftIcon={<Plus size={16} />} onClick={p.onInvite}>

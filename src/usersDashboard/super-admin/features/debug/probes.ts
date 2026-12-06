@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "@/shared/config/api";
 import { SCHOOLS_ENDPOINTS } from "@/usersDashboard/super-admin/features/schools/api";
 
 export interface ProbeCtx {
@@ -18,6 +19,9 @@ export interface Probe {
   url: (ctx: ProbeCtx) => string;
   body?: (ctx: ProbeCtx) => Record<string, unknown>;
 }
+
+const USERS = `${API_BASE_URL}/platform/users/`;
+const users = (query: string) => `${USERS}?${query}`;
 
 const createFields = (ctx: ProbeCtx) => ({
   school_name: `Probe School ${ctx.stamp}`,
@@ -40,8 +44,7 @@ const createFields = (ctx: ProbeCtx) => ({
 });
 
 // One entry per endpoint we integrate. Delete the entry once it is wired.
-// Suggested order: create-school, create-school-duplicate, update-school,
-// update-school-partial, delete-school-wrong-name, delete-school.
+// Keep suspend-school FIRST: the probe page reads PROBES[0].
 export const PROBES: Probe[] = [
   {
     id: "suspend-school",
@@ -52,6 +55,82 @@ export const PROBES: Probe[] = [
     note: "Needs tenant_uuid from GET /platform/schools/overview/. No reactivate endpoint is documented.",
     url: (ctx) => SCHOOLS_ENDPOINTS.SUSPEND(ctx.tenantUuid),
   },
+
+  /* ───────────── Users round 2 (read-only). Teachers: 18 total, 2 in Sample Academy, the rest in etihad academy ───────────── */
+  {
+    id: "users-teachers-school",
+    title: "Users: teachers filtered by the picked school",
+    method: "GET",
+    needsSchool: true,
+    destructive: false,
+    note: "Pick Sample Academy. Expect count 2. If count is 18, school= is ignored. Check whether summary stays global.",
+    url: (ctx) => users(`role=teachers&school=${ctx.tenantUuid}&page=1&page_size=20`),
+  },
+  {
+    id: "users-teachers-status-active",
+    title: "Users: teachers status=Active",
+    method: "GET",
+    needsSchool: false,
+    destructive: false,
+    note: "Alone. Expect 14 if it follows is_active; 18 if it follows the status field (all rows say Active).",
+    url: () => users("role=teachers&status=Active&page=1&page_size=20"),
+  },
+  {
+    id: "users-teachers-status-locked",
+    title: "Users: teachers status=Locked",
+    method: "GET",
+    needsSchool: false,
+    destructive: false,
+    note: "Expect 4 if Locked maps to is_locked. 0 means it only reads the status field.",
+    url: () => users("role=teachers&status=Locked&page=1&page_size=20"),
+  },
+  {
+    id: "users-teachers-city",
+    title: "Users: teachers city=Aba (alone)",
+    method: "GET",
+    needsSchool: false,
+    destructive: false,
+    note: "3 teachers have city Aba. 0 results would mean city matches the school's city, not the user's.",
+    url: () => users("role=teachers&city=Aba&page=1&page_size=20"),
+  },
+  {
+    id: "users-teachers-search-name",
+    title: "Users: teachers search=lamar",
+    method: "GET",
+    needsSchool: false,
+    destructive: false,
+    note: "Positive hit on a last name. Expect 1 (Lamar Kendrick).",
+    url: () => users("role=teachers&search=lamar&page=1&page_size=20"),
+  },
+  {
+    id: "users-teachers-search-email",
+    title: "Users: teachers search=sandralyght",
+    method: "GET",
+    needsSchool: false,
+    destructive: false,
+    note: "Email-only fragment. Expect 1 if search covers email.",
+    url: () => users("role=teachers&search=sandralyght&page=1&page_size=20"),
+  },
+  {
+    id: "users-teachers-search-school",
+    title: "Users: teachers search=Sample",
+    method: "GET",
+    needsSchool: false,
+    destructive: false,
+    note: "Matches only the school name. Expect 2 if search covers school_name.",
+    url: () => users("role=teachers&search=Sample&page=1&page_size=20"),
+  },
+  {
+    id: "users-teachers-page-size-big",
+    title: "Users: teachers page_size=500",
+    method: "GET",
+    needsSchool: false,
+    destructive: false,
+    note: "Read pagination.page_size in the response to see whether it is capped.",
+    url: () => users("role=teachers&page=1&page_size=500"),
+  },
+
+  /* ───────────── Schools (kept until the live create/update/delete tests pass) ───────────── */
   {
     id: "create-school",
     title: "Create School (probe school, no logo)",
@@ -59,18 +138,18 @@ export const PROBES: Probe[] = [
     needsSchool: false,
     destructive: false,
     form: true,
-    note: "Creates a REAL school named 'Probe School <stamp>'. The new tenant_uuid is auto-selected afterwards so you can update/delete it.",
+    note: "Creates a REAL school named 'Probe School <stamp>'. The new tenant_uuid is auto-selected afterwards.",
     url: () => SCHOOLS_ENDPOINTS.CREATE,
     body: createFields,
   },
   {
     id: "create-school-duplicate",
-    title: "Create School (duplicate, expects conflict)",
+    title: "Create School (duplicate, expects 400)",
     method: "POST",
     needsSchool: false,
     destructive: false,
     form: true,
-    note: "Run AFTER create-school in the same session. Same payload, so it should fail. Captures the conflict status and error shape.",
+    note: "Run AFTER create-school in the same session. Same payload, so it should fail.",
     url: () => SCHOOLS_ENDPOINTS.CREATE,
     body: createFields,
   },
@@ -80,7 +159,7 @@ export const PROBES: Probe[] = [
     method: "PATCH",
     needsSchool: true,
     destructive: true,
-    note: "Use the probe school only. Sends every documented field, with subscription_plan 3 and capacity as a string.",
+    note: "Use the probe school only. Sends every documented field, with subscription_plan 3.",
     url: (ctx) => SCHOOLS_ENDPOINTS.DETAIL(ctx.tenantUuid),
     body: (ctx) => ({
       name: `Probe School ${ctx.stamp} Updated`,
@@ -103,7 +182,7 @@ export const PROBES: Probe[] = [
     method: "PATCH",
     needsSchool: true,
     destructive: true,
-    note: "Checks that PATCH is a true partial update. Other fields should stay unchanged.",
+    note: "Checks that PATCH is a true partial update.",
     url: (ctx) => SCHOOLS_ENDPOINTS.DETAIL(ctx.tenantUuid),
     body: () => ({ motto: "Partial update motto" }),
   },
@@ -113,7 +192,7 @@ export const PROBES: Probe[] = [
     method: "DELETE",
     needsSchool: true,
     destructive: true,
-    note: "Safe-ish: sends a wrong confirm_name to capture the rejection status and message. The school should still exist afterwards.",
+    note: "Sends a wrong confirm_name to capture the rejection. The school should still exist afterwards.",
     url: (ctx) => SCHOOLS_ENDPOINTS.DETAIL(ctx.tenantUuid),
     body: () => ({ confirm_name: "definitely-not-the-name" }),
   },
@@ -123,18 +202,8 @@ export const PROBES: Probe[] = [
     method: "DELETE",
     needsSchool: true,
     destructive: true,
-    note: "PERMANENT. Probe school only. If this is rejected, run the by-code probe next.",
+    note: "PERMANENT. Probe school only.",
     url: (ctx) => SCHOOLS_ENDPOINTS.DETAIL(ctx.tenantUuid),
     body: (ctx) => ({ confirm_name: ctx.schoolName }),
-  },
-  {
-    id: "delete-school-by-code",
-    title: "Delete School (confirm_name = school code)",
-    method: "DELETE",
-    needsSchool: true,
-    destructive: true,
-    note: "PERMANENT. Only needed if the name variant was rejected. Uses the code from the overview list.",
-    url: (ctx) => SCHOOLS_ENDPOINTS.DETAIL(ctx.tenantUuid),
-    body: (ctx) => ({ confirm_name: ctx.schoolCode }),
   },
 ];

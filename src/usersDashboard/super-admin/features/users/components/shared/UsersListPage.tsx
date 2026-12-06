@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { staggerContainer } from "../../animations/variants";
+import { fetchAllUsers } from "../../hooks/fetchUsers";
 import { useUserFilters } from "../../hooks/useUserFilters";
 import { useUsers } from "../../hooks/useUsers";
 import { exportUsersCsv } from "../../utils/exportUsers";
-import type { ConfirmUserAction, PlatformUser, UserAction, UsersPageConfig } from "../../types";
+import type { ConfirmUserAction, PlatformUser, UserAction, UsersPageConfig, UsersQuery } from "../../types";
 import InviteAdminModal from "../school-admins/InviteAdminModal";
 import SendEmailModal from "./SendEmailModal";
 import UserActionModal from "./UserActionModal";
@@ -16,14 +17,45 @@ import UsersToolbar from "./UsersToolbar";
 const NONE: PlatformUser[] = [];
 
 export default function UsersListPage({ config }: { config: UsersPageConfig }) {
-  const { data, isLoading, isError, refetch } = useUsers(config.kind);
-  const users = data ?? NONE;
-  const f = useUserFilters(users, config.filters, config.pageSize);
-  const stats = useMemo(() => config.stats(users), [config, users]);
+  const f = useUserFilters();
+  const { reset, setPage } = f;
+
+  const query = useMemo<UsersQuery>(
+    () => ({ kind: config.kind, search: f.debouncedSearch, school: f.school, status: f.status, page: f.page, pageSize: config.pageSize }),
+    [config.kind, config.pageSize, f.debouncedSearch, f.school, f.status, f.page]
+  );
+  const { data, isLoading, isError, refetch } = useUsers(query);
+
+  const rows = data?.users ?? NONE;
+  const totalPages = Math.max(1, data?.totalPages ?? 1);
+  const from = rows.length ? (f.page - 1) * config.pageSize + 1 : 0;
+
+  // Switching between Teachers/Students/... starts with clean filters.
+  useEffect(() => reset(), [config.kind, reset]);
+  // If the last page disappears (e.g. after a search), step back to a real page.
+  useEffect(() => {
+    if (data && f.page > totalPages) setPage(totalPages);
+  }, [data, f.page, totalPages, setPage]);
 
   const [target, setTarget] = useState<{ action: UserAction; user: PlatformUser } | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState(false);
   const close = () => setTarget(null);
+
+  const onExport = async () => {
+    setExporting(true);
+    setExportError(false);
+    try {
+      exportUsersCsv(config.kind, await fetchAllUsers(query));
+    } catch {
+      setExportError(true);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const stats = data ? config.stats(data.summary) : [];
 
   return (
     <motion.div variants={staggerContainer} initial="hidden" animate="show" className="dashboard-p space-y-6">
@@ -45,18 +77,25 @@ export default function UsersListPage({ config }: { config: UsersPageConfig }) {
         searchPlaceholder={config.searchPlaceholder}
         search={f.search}
         onSearch={f.setSearch}
-        filters={config.filters}
-        values={f.values}
-        options={f.options}
-        onFilter={f.setFilter}
-        onExport={() => exportUsersCsv(config.kind, f.filtered)}
-        exportDisabled={f.filtered.length === 0}
+        schools={data?.schools ?? []}
+        school={f.school}
+        onSchool={f.setSchool}
+        status={f.status}
+        onStatus={f.setStatus}
+        onExport={onExport}
+        exportDisabled={rows.length === 0}
+        exporting={exporting}
         onInvite={config.canInvite ? () => setInviteOpen(true) : undefined}
       />
+      {exportError && (
+        <p role="alert" className="rounded-xl bg-sa-red-soft px-4 py-3 text-sm text-sa-red-text">
+          Export failed. Check your connection and try again.
+        </p>
+      )}
 
       <UsersTable
         columns={config.columns}
-        rows={f.pageItems}
+        rows={rows}
         minWidth={config.minTableWidth}
         noun={config.noun}
         canEmail={config.canEmail}
@@ -66,11 +105,11 @@ export default function UsersListPage({ config }: { config: UsersPageConfig }) {
         onAction={(action, user) => setTarget({ action, user })}
         hasFilters={f.hasFilters}
         pageKey={f.pageKey}
-        page={f.page}
-        totalPages={f.totalPages}
-        total={f.filtered.length}
-        from={f.from}
-        to={f.to}
+        page={Math.min(f.page, totalPages)}
+        totalPages={totalPages}
+        total={data?.total ?? 0}
+        from={from}
+        to={from ? from + rows.length - 1 : 0}
         onPage={f.setPage}
       />
 

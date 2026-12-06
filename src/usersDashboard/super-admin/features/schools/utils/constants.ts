@@ -1,6 +1,7 @@
 import { Building2, CreditCard, User, type LucideIcon } from "lucide-react";
 import type { CreateSchoolInput } from "../schemas";
 import type { PlanFilter, SchoolPlan, StatusFilter } from "../types";
+import { PLAN_IDS } from "./planIds";
 
 export const PAGE_SIZE = 6;
 
@@ -17,7 +18,7 @@ export const WIZARD_STEPS: { label: string; icon: LucideIcon }[] = [
 export const STEP_FIELDS: (keyof CreateSchoolInput)[][] = [
   ["name", "code", "email", "phone", "website", "address", "country", "state", "city", "logo"],
   ["firstName", "lastName", "adminEmail", "adminPhone", "username", "temporaryPassword"],
-  ["plan", "trialMode", "startDate", "renewalDate", "maxStudents", "maxTeachers"],
+  ["plan", "maxStudents"],
 ];
 
 // TODO: load from the subscription plans API once it exists
@@ -29,10 +30,13 @@ export const PLAN_DEFAULTS: Record<SchoolPlan, { price: number; students: number
 
 export const isSchoolPlan = (v: string): v is SchoolPlan => v in PLAN_DEFAULTS;
 
-export const PLAN_SELECT_OPTIONS = (Object.keys(PLAN_DEFAULTS) as SchoolPlan[]).map((p) => ({
-  value: p,
-  label: `${p} · ₦${PLAN_DEFAULTS[p].price.toLocaleString("en-NG")}/yr`,
-}));
+// Only plans with a known backend id can be created (see planIds.ts). Premium returns once its id is added there.
+export const PLAN_SELECT_OPTIONS = (Object.keys(PLAN_DEFAULTS) as SchoolPlan[])
+  .filter((p) => PLAN_IDS[p] !== undefined)
+  .map((p) => ({
+    value: p,
+    label: `${p} · ₦${PLAN_DEFAULTS[p].price.toLocaleString("en-NG")}/yr`,
+  }));
 
 export const COUNTRY_OPTIONS = ["Nigeria", "Ghana", "Kenya", "South Africa", "Cameroon", "Other"].map((c) => ({
   value: c,
@@ -57,9 +61,5 @@ export const CREATE_SCHOOL_DEFAULTS: CreateSchoolInput = {
   username: "",
   temporaryPassword: "",
   plan: "",
-  trialMode: false,
-  startDate: "",
-  renewalDate: "",
   maxStudents: "", // number fields start empty (input type is unknown because of coercion)
-  maxTeachers: "",
 };
