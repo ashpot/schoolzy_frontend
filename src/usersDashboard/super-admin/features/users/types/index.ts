@@ -4,13 +4,16 @@ import type { Tone } from "@/usersDashboard/super-admin/shared/utils/tones";
 
 export type UserKind = "admin" | "teacher" | "parent" | "student";
 export type UserStatus = "Active" | "Inactive" | "Locked";
+export type UserStatusFilter = "All" | "Locked";
 export type UserAction = "view" | "login" | "reset" | "deactivate" | "activate" | "email";
 export type ConfirmUserAction = Extract<UserAction, "login" | "reset" | "deactivate" | "activate">;
 
 export interface PlatformUser {
-  id: string;
+  id: string; // `${tenantUuid}:${rawId}` (the API id repeats across schools)
+  tenantUuid: string;
   kind: UserKind;
   name: string;
+  username: string;
   email: string;
   phone: string | null;
   school: string;
@@ -18,14 +21,36 @@ export interface PlatformUser {
   status: UserStatus;
   lastLogin: string | null; // ISO datetime, null = never
   createdAt: string; // ISO datetime
-  // kind-specific (all optional)
-  plan?: string | null; // admin
-  subject?: string | null; // teacher
-  classes?: string[]; // teacher
-  children?: number; // parent
-  className?: string | null; // student
-  parentName?: string | null; // student
-  admissionNo?: string | null; // student
+  plan: string | null; // the school's plan
+}
+
+export interface UsersSummary {
+  total: number;
+  active: number;
+  locked: number;
+  recent: number;
+}
+
+export interface SchoolOption {
+  value: string; // tenant_uuid
+  label: string;
+}
+
+export interface UsersPage {
+  users: PlatformUser[];
+  summary: UsersSummary;
+  schools: SchoolOption[];
+  total: number;
+  totalPages: number;
+}
+
+export interface UsersQuery {
+  kind: UserKind;
+  search: string;
+  school: string; // tenant_uuid, "" = all
+  status: UserStatusFilter;
+  page: number;
+  pageSize: number;
 }
 
 export interface UserStat {
@@ -35,12 +60,6 @@ export interface UserStat {
   label: string;
   value: number;
   hint?: string;
-}
-
-export interface FilterDef {
-  key: string;
-  label: string;
-  get: (u: PlatformUser) => string | null;
 }
 
 export interface ColumnDef {
@@ -53,9 +72,8 @@ export interface UsersPageConfig {
   kind: UserKind;
   noun: string; // "teachers"
   searchPlaceholder: string;
-  filters: FilterDef[];
   columns: ColumnDef[];
-  stats: (users: PlatformUser[]) => UserStat[];
+  stats: (summary: UsersSummary) => UserStat[];
   pageSize: number;
   minTableWidth: string; // tailwind class, e.g. "min-w-[1000px]"
   canEmail: boolean; // only School Admins can be emailed

@@ -1,22 +1,16 @@
 import { Check, Lock, User, UserPlus } from "lucide-react";
 import type { UsersPageConfig } from "../../types";
-import { countStatus, recentCount } from "../../utils/userFormat";
 import { lastLoginColumn, statusColumn } from "../shared/commonColumns";
 import { UserCell } from "../shared/UserCell";
 
 export const adminsConfig: UsersPageConfig = {
   kind: "admin",
   noun: "school admins",
-  searchPlaceholder: "Search by name, school or email...",
-  pageSize: 6,
+  searchPlaceholder: "Search by name or email...",
+  pageSize: 10,
   minTableWidth: "min-w-[1020px]",
   canEmail: true,
   canInvite: true,
-  filters: [
-    { key: "school", label: "School", get: (u) => u.school },
-    { key: "location", label: "Location", get: (u) => u.location },
-    { key: "status", label: "Status", get: (u) => u.status },
-  ],
   columns: [
     {
       key: "name",
@@ -29,10 +23,10 @@ export const adminsConfig: UsersPageConfig = {
     lastLoginColumn,
     statusColumn,
   ],
-  stats: (users) => [
-    { key: "total", icon: User, tone: "blue", label: "Total School Admins", value: users.length },
-    { key: "active", icon: Check, tone: "green", label: "Active Admins", value: countStatus(users, "Active"), hint: "Currently active" },
-    { key: "locked", icon: Lock, tone: "red", label: "Locked Accounts", value: countStatus(users, "Locked"), hint: "Require attention" },
-    { key: "recent", icon: UserPlus, tone: "amber", label: "Recently Added", value: recentCount(users, 30), hint: "Last 30 days" },
+  stats: (s) => [
+    { key: "total", icon: User, tone: "blue", label: "Total School Admins", value: s.total },
+    { key: "active", icon: Check, tone: "green", label: "Active Admins", value: s.active, hint: "Currently active" },
+    { key: "locked", icon: Lock, tone: "red", label: "Locked Accounts", value: s.locked, hint: "Require attention" },
+    { key: "recent", icon: UserPlus, tone: "amber", label: "Recently Added", value: s.recent, hint: "Recently joined" },
   ],
 };

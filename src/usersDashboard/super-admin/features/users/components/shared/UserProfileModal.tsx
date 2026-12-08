@@ -37,17 +37,12 @@ export default function UserProfileModal({ user, onClose }: { user: PlatformUser
         </div>
 
         <dl className="mt-4 divide-y divide-border-line02">
+          <Row label="Username">{user.username}</Row>
           <Row label="Email">{user.email}</Row>
           <Row label="Phone">{user.phone ?? "—"}</Row>
           <Row label="School">{user.school}</Row>
+          <Row label="School Plan">{user.plan ?? "No plan"}</Row>
           <Row label="Location">{user.location ?? "—"}</Row>
-          {user.plan !== undefined && <Row label="Plan">{user.plan ?? "No plan"}</Row>}
-          {user.subject !== undefined && <Row label="Subject">{user.subject ?? "—"}</Row>}
-          {user.classes && <Row label="Classes">{user.classes.join(", ") || "—"}</Row>}
-          {user.children !== undefined && <Row label="Children">{user.children}</Row>}
-          {user.className !== undefined && <Row label="Class">{user.className ?? "—"}</Row>}
-          {user.admissionNo !== undefined && <Row label="Admission No.">{user.admissionNo ?? "—"}</Row>}
-          {user.parentName !== undefined && <Row label="Parent">{user.parentName ?? "—"}</Row>}
           <Row label="Status"><StatusBadge label={user.status} tone={statusTone[user.status]} /></Row>
           <Row label="Last Login">{formatDateTime(user.lastLogin)}</Row>
           <Row label="Joined">{formatDate(user.createdAt)}</Row>
