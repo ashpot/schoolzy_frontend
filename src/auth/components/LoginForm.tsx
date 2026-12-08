@@ -85,8 +85,8 @@ const LoginForm: React.FC<LoginFormProps> = ({ tenant }) => {
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
           <motion.div variants={itemVariants}>
             <FormInput
-              label="Email"
-              placeholder="Enter your email"
+              label="Email or Username"
+              placeholder="Enter your email or username"
               error={errors.username?.message}
               isLoading={mutation.isPending}
               {...register('username')}
