@@ -5,14 +5,21 @@ export interface ProbeCtx {
   tenantUuid: string;
   schoolName: string;
   schoolCode: string;
-  stamp: string; // unique per page session so created schools never collide
+  stamp: string; // unique per page session so created records never collide
+  userId: string; // raw user id (repeats across schools, so always paired with tenantUuid)
+  sessionUuid: string; // captured from login-as
+  planId: string; // captured from plans-create
 }
 
 export interface Probe {
   id: string;
   title: string;
+  group: "school" | "user" | "plan";
   method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   needsSchool: boolean;
+  needsUser?: boolean;
+  needsSession?: boolean;
+  needsPlan?: boolean;
   destructive: boolean;
   form?: boolean; // send body as multipart FormData
   note: string;
@@ -21,7 +28,8 @@ export interface Probe {
 }
 
 const USERS = `${API_BASE_URL}/platform/users/`;
-const users = (query: string) => `${USERS}?${query}`;
+const PLANS = `${API_BASE_URL}/platform/plans/`;
+const userUrl = (c: ProbeCtx, tail = "") => `${USERS}${c.tenantUuid}/${c.userId}/${tail}`;
 
 const createFields = (ctx: ProbeCtx) => ({
   school_name: `Probe School ${ctx.stamp}`,
@@ -43,162 +51,248 @@ const createFields = (ctx: ProbeCtx) => ({
   subscription_plan: "2",
 });
 
-// One entry per endpoint we integrate. Delete the entry once it is wired.
+const planFields = (ctx: ProbeCtx) => ({
+  name: `Probe Plan ${ctx.stamp}`,
+  price: "1000.00",
+  is_active: true,
+  features: {
+    students: { enabled: true, limit: 50 },
+    staff: { enabled: true, limit: null },
+    attendance: { enabled: true },
+    results: { enabled: true },
+  },
+});
+
 // Keep suspend-school FIRST: the probe page reads PROBES[0].
+// Suggested order: user-profile, user-profile-missing, user-login-as-no-reason, user-login-as,
+// user-impersonation-end, user-reset-password, confirm-password-reset-bad, user-deactivate,
+// user-activate, user-delete (last), then plans-overview, plans-create, plans-create-duplicate,
+// plans-edit, plans-deactivate.
 export const PROBES: Probe[] = [
   {
     id: "suspend-school",
     title: "Suspend School",
+    group: "school",
     method: "POST",
     needsSchool: true,
     destructive: true,
-    note: "Needs tenant_uuid from GET /platform/schools/overview/. No reactivate endpoint is documented.",
+    note: "Needs tenant_uuid from GET /platform/schools/overview/.",
     url: (ctx) => SCHOOLS_ENDPOINTS.SUSPEND(ctx.tenantUuid),
   },
 
-  /* ───────────── Users round 2 (read-only). Teachers: 18 total, 2 in Sample Academy, the rest in etihad academy ───────────── */
+  /* ───────────── 4.x Users (pick the school, then type the user id) ───────────── */
   {
-    id: "users-teachers-school",
-    title: "Users: teachers filtered by the picked school",
+    id: "user-profile",
+    title: "4.2 View user profile",
+    group: "user",
+    method: "GET",
+    needsSchool: true,
+    needsUser: true,
+    destructive: false,
+    note: "Read-only. Compare the fields with the list rows (this one has role, photo, school_plan, last_login).",
+    url: (c) => userUrl(c),
+  },
+  {
+    id: "user-profile-missing",
+    title: "4.2 View user profile (id 999999)",
+    group: "user",
     method: "GET",
     needsSchool: true,
     destructive: false,
-    note: "Pick Sample Academy. Expect count 2. If count is 18, school= is ignored. Check whether summary stays global.",
-    url: (ctx) => users(`role=teachers&school=${ctx.tenantUuid}&page=1&page_size=20`),
+    note: "Captures the not-found status and error shape. The user id box is ignored.",
+    url: (c) => `${USERS}${c.tenantUuid}/999999/`,
   },
   {
-    id: "users-teachers-status-active",
-    title: "Users: teachers status=Active",
+    id: "user-login-as-no-reason",
+    title: "4.3 Login as (empty body)",
+    group: "user",
+    method: "POST",
+    needsSchool: true,
+    needsUser: true,
+    destructive: false,
+    note: "Is reason required? Expect 400. If it returns 2xx, a session was created: end it with the session probe.",
+    url: (c) => userUrl(c, "login-as/"),
+    body: () => ({}),
+  },
+  {
+    id: "user-login-as",
+    title: "4.3 Login as (with reason)",
+    group: "user",
+    method: "POST",
+    needsSchool: true,
+    needsUser: true,
+    destructive: true,
+    note: "Creates an audited session. The session_uuid is captured automatically. Does not use the token.",
+    url: (c) => userUrl(c, "login-as/"),
+    body: () => ({ reason: "Endpoint probe: checking the impersonation response shape." }),
+  },
+  {
+    id: "user-impersonation-end",
+    title: "4.3 End impersonation session",
+    group: "user",
+    method: "POST",
+    needsSchool: false,
+    needsSession: true,
+    destructive: false,
+    note: "Uses the session_uuid captured from login-as, with the normal platform token.",
+    url: (c) => `${USERS}impersonation/${c.sessionUuid}/end/`,
+  },
+  {
+    id: "user-reset-password",
+    title: "4.4 Reset password",
+    group: "user",
+    method: "POST",
+    needsSchool: true,
+    needsUser: true,
+    destructive: true,
+    note: "Tries to email a reset link. A user without an email should return 400.",
+    url: (c) => userUrl(c, "reset-password/"),
+  },
+  {
+    id: "confirm-password-reset-bad",
+    title: "4.4 Confirm password reset (fake token)",
+    group: "user",
+    method: "POST",
+    needsSchool: true,
+    destructive: false,
+    note: "Fake uid and token. Captures the rejection shape only. Cannot change anything.",
+    url: () => `${USERS}confirm-password-reset/`,
+    body: (c) => ({
+      tenant_uuid: c.tenantUuid,
+      uid: "fake-uid",
+      token: "fake-token",
+      new_password: "NewStrongPassword123!",
+    }),
+  },
+  {
+    id: "user-deactivate",
+    title: "4.5 Deactivate user",
+    group: "user",
+    method: "POST",
+    needsSchool: true,
+    needsUser: true,
+    destructive: true,
+    note: "Check stateAfter: is_active should be false. Also watch is_locked and status.",
+    url: (c) => userUrl(c, "deactivate/"),
+  },
+  {
+    id: "user-activate",
+    title: "4.6 Activate user",
+    group: "user",
+    method: "POST",
+    needsSchool: true,
+    needsUser: true,
+    destructive: true,
+    note: "Check stateAfter: is_active should be true. A locked user shows whether is_locked changes.",
+    url: (c) => userUrl(c, "activate/"),
+  },
+  {
+    id: "user-delete",
+    title: "4.7 Delete user (run last)",
+    group: "user",
+    method: "DELETE",
+    needsSchool: true,
+    needsUser: true,
+    destructive: true,
+    note: "PERMANENT? The doc's message says 'deactivated'. stateAfter shows whether the profile is gone (404) or only inactive.",
+    url: (c) => userUrl(c, "delete/"),
+  },
+
+  /* ───────────── 5.x Plans (edit/deactivate only on the plan created here) ───────────── */
+  {
+    id: "plans-overview",
+    title: "5.1 Plans overview",
+    group: "plan",
     method: "GET",
     needsSchool: false,
     destructive: false,
-    note: "Alone. Expect 14 if it follows is_active; 18 if it follows the status field (all rows say Active).",
-    url: () => users("role=teachers&status=Active&page=1&page_size=20"),
+    note: "Read-only. Note summary keys, feature keys per plan and whether inactive plans are listed.",
+    url: () => PLANS,
   },
   {
-    id: "users-teachers-status-locked",
-    title: "Users: teachers status=Locked",
-    method: "GET",
+    id: "plans-create",
+    title: "5.2 Create plan (probe plan)",
+    group: "plan",
+    method: "POST",
     needsSchool: false,
     destructive: false,
-    note: "Expect 4 if Locked maps to is_locked. 0 means it only reads the status field.",
-    url: () => users("role=teachers&status=Locked&page=1&page_size=20"),
+    note: "Creates 'Probe Plan <stamp>'. The new plan id is captured and filled in below.",
+    url: () => PLANS,
+    body: planFields,
   },
   {
-    id: "users-teachers-city",
-    title: "Users: teachers city=Aba (alone)",
-    method: "GET",
+    id: "plans-create-duplicate",
+    title: "5.2 Create plan (duplicate name)",
+    group: "plan",
+    method: "POST",
     needsSchool: false,
     destructive: false,
-    note: "3 teachers have city Aba. 0 results would mean city matches the school's city, not the user's.",
-    url: () => users("role=teachers&city=Aba&page=1&page_size=20"),
+    note: "Run after plans-create. Same name, so it should fail. Captures the conflict status and shape.",
+    url: () => PLANS,
+    body: planFields,
   },
   {
-    id: "users-teachers-search-name",
-    title: "Users: teachers search=lamar",
-    method: "GET",
+    id: "plans-edit",
+    title: "5.3 Edit plan (PUT, probe plan only)",
+    group: "plan",
+    method: "PUT",
     needsSchool: false,
+    needsPlan: true,
     destructive: false,
-    note: "Positive hit on a last name. Expect 1 (Lamar Kendrick).",
-    url: () => users("role=teachers&search=lamar&page=1&page_size=20"),
+    note: "PUT with fewer features than the plan has. Check whether omitted features are removed and is_active is kept.",
+    url: (c) => `${PLANS}${c.planId}/`,
+    body: (c) => ({
+      name: `Probe Plan ${c.stamp} Edited`,
+      price: "2000.00",
+      features: { students: { enabled: true, limit: 75 }, attendance: { enabled: true } },
+    }),
   },
   {
-    id: "users-teachers-search-email",
-    title: "Users: teachers search=sandralyght",
-    method: "GET",
+    id: "plans-deactivate",
+    title: "5.4 Deactivate plan (probe plan only)",
+    group: "plan",
+    method: "PATCH",
     needsSchool: false,
+    needsPlan: true,
     destructive: false,
-    note: "Email-only fragment. Expect 1 if search covers email.",
-    url: () => users("role=teachers&search=sandralyght&page=1&page_size=20"),
-  },
-  {
-    id: "users-teachers-search-school",
-    title: "Users: teachers search=Sample",
-    method: "GET",
-    needsSchool: false,
-    destructive: false,
-    note: "Matches only the school name. Expect 2 if search covers school_name.",
-    url: () => users("role=teachers&search=Sample&page=1&page_size=20"),
-  },
-  {
-    id: "users-teachers-page-size-big",
-    title: "Users: teachers page_size=500",
-    method: "GET",
-    needsSchool: false,
-    destructive: false,
-    note: "Read pagination.page_size in the response to see whether it is capped.",
-    url: () => users("role=teachers&page=1&page_size=500"),
+    note: "Does the plan stay in the overview list afterwards? Does schools_currently_using matter?",
+    url: (c) => `${PLANS}${c.planId}/`,
+    body: () => ({ is_active: false }),
   },
 
   /* ───────────── Schools (kept until the live create/update/delete tests pass) ───────────── */
   {
     id: "create-school",
     title: "Create School (probe school, no logo)",
+    group: "school",
     method: "POST",
     needsSchool: false,
     destructive: false,
     form: true,
-    note: "Creates a REAL school named 'Probe School <stamp>'. The new tenant_uuid is auto-selected afterwards.",
-    url: () => SCHOOLS_ENDPOINTS.CREATE,
-    body: createFields,
-  },
-  {
-    id: "create-school-duplicate",
-    title: "Create School (duplicate, expects 400)",
-    method: "POST",
-    needsSchool: false,
-    destructive: false,
-    form: true,
-    note: "Run AFTER create-school in the same session. Same payload, so it should fail.",
+    note: "Creates a REAL school named 'Probe School <stamp>'.",
     url: () => SCHOOLS_ENDPOINTS.CREATE,
     body: createFields,
   },
   {
     id: "update-school",
     title: "Update School (full documented payload)",
+    group: "school",
     method: "PATCH",
     needsSchool: true,
     destructive: true,
-    note: "Use the probe school only. Sends every documented field, with subscription_plan 3.",
+    note: "Use the probe school only.",
     url: (ctx) => SCHOOLS_ENDPOINTS.DETAIL(ctx.tenantUuid),
     body: (ctx) => ({
       name: `Probe School ${ctx.stamp} Updated`,
       school_code: `probeu${ctx.stamp}`,
       motto: "Probe motto",
-      address: "43 Wetheral Road",
-      city: "Owerri",
-      state: "Imo State",
-      country: "Nigeria",
-      email: `updated${ctx.stamp}@example.com`,
-      phone: "08011112222",
-      description: "Probe description",
-      expected_student_capacity: "400",
       subscription_plan: 3,
     }),
   },
   {
-    id: "update-school-partial",
-    title: "Update School (only motto)",
-    method: "PATCH",
-    needsSchool: true,
-    destructive: true,
-    note: "Checks that PATCH is a true partial update.",
-    url: (ctx) => SCHOOLS_ENDPOINTS.DETAIL(ctx.tenantUuid),
-    body: () => ({ motto: "Partial update motto" }),
-  },
-  {
-    id: "delete-school-wrong-name",
-    title: "Delete School (wrong confirm_name)",
-    method: "DELETE",
-    needsSchool: true,
-    destructive: true,
-    note: "Sends a wrong confirm_name to capture the rejection. The school should still exist afterwards.",
-    url: (ctx) => SCHOOLS_ENDPOINTS.DETAIL(ctx.tenantUuid),
-    body: () => ({ confirm_name: "definitely-not-the-name" }),
-  },
-  {
     id: "delete-school",
     title: "Delete School (confirm_name = school name)",
+    group: "school",
     method: "DELETE",
     needsSchool: true,
     destructive: true,

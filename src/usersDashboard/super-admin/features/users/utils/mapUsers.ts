@@ -1,25 +1,43 @@
-import type { ApiUser, ApiUsersResponse } from "../types/api";
+import type { ApiUser, ApiUserProfile, ApiUsersResponse } from "../types/api";
 import type { PlatformUser, SchoolOption, UserKind, UserStatus, UsersPage } from "../types";
 
 // The `status` string is "Active" even for locked users, so the flags decide.
-const userStatus = (u: ApiUser): UserStatus => (u.is_locked ? "Locked" : u.is_active ? "Active" : "Inactive");
+// (Deactivate sets is_active=false AND is_locked=true, so "Locked" means deactivated.)
+export const flagsToStatus = (isActive: boolean, isLocked: boolean): UserStatus =>
+  isLocked ? "Locked" : isActive ? "Active" : "Inactive";
 
-const place = (u: ApiUser) => [u.city, u.state].filter(Boolean).join(", ") || null;
+const place = (city: string | null, state: string | null) => [city, state].filter(Boolean).join(", ") || null;
 
 export const mapUser = (kind: UserKind, u: ApiUser): PlatformUser => ({
   id: `${u.tenant_uuid}:${u.id}`,
+  rawId: u.id,
   tenantUuid: u.tenant_uuid,
   kind,
   name: u.full_name || u.username,
   username: u.username,
-  email: u.email,
+  email: u.email ?? "",
   phone: u.phone,
   school: u.school_name,
-  location: place(u),
-  status: userStatus(u),
+  location: place(u.city, u.state),
+  status: flagsToStatus(u.is_active, u.is_locked),
   lastLogin: u.date_of_last_login,
   createdAt: u.date_joined,
   plan: u.school_subscription_plan,
+});
+
+// Fresh profile data over the list row (the profile has fields the row lacks or has stale).
+export const mergeProfile = (user: PlatformUser, p: ApiUserProfile): PlatformUser => ({
+  ...user,
+  name: p.full_name || p.username || user.name,
+  username: p.username || user.username,
+  email: p.email ?? user.email,
+  phone: p.phone ?? user.phone,
+  school: p.school_name || user.school,
+  plan: p.school_plan ?? user.plan,
+  location: place(p.city, p.state) ?? user.location,
+  status: flagsToStatus(p.is_active, p.is_locked),
+  lastLogin: p.last_login,
+  createdAt: p.date_joined || user.createdAt,
 });
 
 // School names repeat (three "Greenfield Academy"), so duplicates get a short id.

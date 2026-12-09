@@ -5,16 +5,17 @@ import type { Tone } from "@/usersDashboard/super-admin/shared/utils/tones";
 export type UserKind = "admin" | "teacher" | "parent" | "student";
 export type UserStatus = "Active" | "Inactive" | "Locked";
 export type UserStatusFilter = "All" | "Locked";
-export type UserAction = "view" | "login" | "reset" | "deactivate" | "activate" | "email";
-export type ConfirmUserAction = Extract<UserAction, "login" | "reset" | "deactivate" | "activate">;
+export type UserAction = "view" | "login" | "reset" | "deactivate" | "activate" | "delete" | "email";
+export type ConfirmUserAction = Extract<UserAction, "reset" | "deactivate" | "activate" | "delete">;
 
 export interface PlatformUser {
   id: string; // `${tenantUuid}:${rawId}` (the API id repeats across schools)
+  rawId: number; // the API id, always paired with tenantUuid in URLs
   tenantUuid: string;
   kind: UserKind;
   name: string;
   username: string;
-  email: string;
+  email: string; // "" when the user has none
   phone: string | null;
   school: string;
   location: string | null;
@@ -22,6 +23,14 @@ export interface PlatformUser {
   lastLogin: string | null; // ISO datetime, null = never
   createdAt: string; // ISO datetime
   plan: string | null; // the school's plan
+}
+
+export interface ImpersonationSession {
+  token: string | null; // one-time: cleared as soon as the school site is opened
+  sessionUuid: string;
+  expiresAt: string;
+  domain: string;
+  userName: string;
 }
 
 export interface UsersSummary {

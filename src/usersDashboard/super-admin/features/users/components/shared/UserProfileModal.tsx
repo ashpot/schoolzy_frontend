@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 import StatusBadge from "@/usersDashboard/super-admin/shared/components/StatusBadge";
 import ModalShell from "@/usersDashboard/super-admin/features/schools/components/all-schools/ModalShell";
+import { useUserProfile } from "../../hooks/useUserActions";
 import type { PlatformUser } from "../../types";
 import { KIND_LABEL, avatarClass, formatDate, formatDateTime, initials, statusTone } from "../../utils/userFormat";
 
@@ -15,8 +16,10 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export default function UserProfileModal({ user, onClose }: { user: PlatformUser; onClose: () => void }) {
+export default function UserProfileModal({ user: row, onClose }: { user: PlatformUser; onClose: () => void }) {
   const titleId = useId();
+  const { data, isFetching, isError, error } = useUserProfile(row);
+  const user = data ?? row; // the row shows instantly; the fresh profile replaces it
 
   return (
     <ModalShell onClose={onClose} labelledBy={titleId} widthClass="max-w-md">
@@ -36,9 +39,16 @@ export default function UserProfileModal({ user, onClose }: { user: PlatformUser
           </button>
         </div>
 
+        {isFetching && !data && <p className="mt-3 text-xs text-text-muted" aria-live="polite">Loading latest details…</p>}
+        {isError && (
+          <p role="alert" className="mt-3 rounded-xl bg-sa-red-soft px-4 py-2 text-xs text-sa-red-text">
+            Couldn&apos;t load the latest details ({error.message}). Showing what the list has.
+          </p>
+        )}
+
         <dl className="mt-4 divide-y divide-border-line02">
           <Row label="Username">{user.username}</Row>
-          <Row label="Email">{user.email}</Row>
+          <Row label="Email">{user.email || "—"}</Row>
           <Row label="Phone">{user.phone ?? "—"}</Row>
           <Row label="School">{user.school}</Row>
           <Row label="School Plan">{user.plan ?? "No plan"}</Row>

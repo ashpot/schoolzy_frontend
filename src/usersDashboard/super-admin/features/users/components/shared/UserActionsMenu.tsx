@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { Eye, KeyRound, LogIn, Mail, MoreHorizontal, UserCheck, UserX, type LucideIcon } from "lucide-react";
+import { Eye, KeyRound, LogIn, Mail, MoreHorizontal, Trash2, UserCheck, UserX, type LucideIcon } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 import { menuVariant } from "../../animations/variants";
 import type { PlatformUser, UserAction } from "../../types";
@@ -23,6 +23,7 @@ function itemsFor(user: PlatformUser, canEmail: boolean): MenuItem[] {
       : { action: "activate", label: "Activate Account", icon: UserCheck },
     // Only School Admins can be emailed
     ...(canEmail ? [{ action: "email" as const, label: "Send Email", icon: Mail }] : []),
+    { action: "delete", label: "Delete User", icon: Trash2, danger: true },
   ];
 }
 
@@ -50,7 +51,7 @@ export default function UserActionsMenu({ user, canEmail, onAction }: UserAction
     if (open) return close();
     const r = btnRef.current?.getBoundingClientRect();
     if (!r) return;
-    const flip = window.innerHeight - r.bottom < 280;
+    const flip = window.innerHeight - r.bottom < 320;
     setPos({
       right: window.innerWidth - r.right,
       ...(flip ? { bottom: window.innerHeight - r.top + 8 } : { top: r.bottom + 8 }),

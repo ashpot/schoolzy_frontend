@@ -1,6 +1,6 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { ApiError } from "@/super-admin-auth/apiClient";
-import type { ConfirmUserAction, UserKind, UsersQuery } from "../types";
+import type { UserKind, UsersQuery } from "../types";
 import { mockDelay } from "../utils/mockDelay";
 import { fetchUsersPage } from "./fetchUsers";
 
@@ -17,22 +17,7 @@ export const useUsers = (q: UsersQuery) =>
     retry: (count, err) => !(err instanceof ApiError && err.status === 401) && count < 2,
   });
 
-// Calls below are still mocked: the API doc has no endpoint for them.
-// Per-user endpoints will need tenant_uuid AND id (the id repeats across schools).
-interface ActionVars {
-  id: string; // `${tenantUuid}:${rawId}`
-  action: ConfirmUserAction;
-}
-
-export const useUserAction = (_kind: UserKind) =>
-  useMutation<void, Error, ActionVars>({
-    mutationFn: async () => {
-      // TODO: Replace with actual API call (login-as, reset-password, activate, deactivate)
-      // "login" must return a short-lived, audited token and open the school's site in a new tab.
-      await mockDelay(700);
-    },
-  });
-
+// Still mocked: the API doc has no endpoint for these two.
 export const useSendUserEmail = () =>
   useMutation<void, Error, { id: string; subject: string; message: string }>({
     mutationFn: async () => {
