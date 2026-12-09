@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { ApiError } from "@/super-admin-auth/apiClient";
 import type { UserKind, UsersQuery } from "../types";
 import { mockDelay } from "../utils/mockDelay";
