@@ -17,3 +17,9 @@ export const inviteAdminSchema = z.object({
   schoolId: z.string().min(1, "Select a school"),
 });
 export type InviteAdminValues = z.infer<typeof inviteAdminSchema>;
+
+// The API requires a reason, and it is stored in the audit trail.
+export const loginAsSchema = z.object({
+  reason: z.string().trim().min(10, "Give a short reason (at least 10 characters)").max(300, "Keep it under 300 characters"),
+});
+export type LoginAsValues = z.infer<typeof loginAsSchema>;

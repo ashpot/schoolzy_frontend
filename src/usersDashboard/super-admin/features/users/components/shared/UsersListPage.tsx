@@ -7,6 +7,7 @@ import { useUsers } from "../../hooks/useUsers";
 import { exportUsersCsv } from "../../utils/exportUsers";
 import type { ConfirmUserAction, PlatformUser, UserAction, UsersPageConfig, UsersQuery } from "../../types";
 import InviteAdminModal from "../school-admins/InviteAdminModal";
+import LoginAsModal from "./LoginAsModal";
 import SendEmailModal from "./SendEmailModal";
 import UserActionModal from "./UserActionModal";
 import UserProfileModal from "./UserProfileModal";
@@ -15,6 +16,7 @@ import UsersTable from "./UsersTable";
 import UsersToolbar from "./UsersToolbar";
 
 const NONE: PlatformUser[] = [];
+const CONFIRM_ACTIONS: UserAction[] = ["reset", "deactivate", "activate", "delete"];
 
 export default function UsersListPage({ config }: { config: UsersPageConfig }) {
   const f = useUserFilters();
@@ -32,7 +34,7 @@ export default function UsersListPage({ config }: { config: UsersPageConfig }) {
 
   // Switching between Teachers/Students/... starts with clean filters.
   useEffect(() => reset(), [config.kind, reset]);
-  // If the last page disappears (e.g. after a search), step back to a real page.
+  // If the last page disappears (after a search or a delete), step back to a real page.
   useEffect(() => {
     if (data && f.page > totalPages) setPage(totalPages);
   }, [data, f.page, totalPages, setPage]);
@@ -56,6 +58,7 @@ export default function UsersListPage({ config }: { config: UsersPageConfig }) {
   };
 
   const stats = data ? config.stats(data.summary) : [];
+  const confirmTarget = target && CONFIRM_ACTIONS.includes(target.action) ? target : null;
 
   return (
     <motion.div variants={staggerContainer} initial="hidden" animate="show" className="dashboard-p space-y-6">
@@ -117,14 +120,17 @@ export default function UsersListPage({ config }: { config: UsersPageConfig }) {
         {target?.action === "view" && <UserProfileModal key={`v-${target.user.id}`} user={target.user} onClose={close} />}
       </AnimatePresence>
       <AnimatePresence>
+        {target?.action === "login" && <LoginAsModal key={`l-${target.user.id}`} user={target.user} onClose={close} />}
+      </AnimatePresence>
+      <AnimatePresence>
         {target?.action === "email" && <SendEmailModal key={`e-${target.user.id}`} user={target.user} onClose={close} />}
       </AnimatePresence>
       <AnimatePresence>
-        {target && target.action !== "view" && target.action !== "email" && (
+        {confirmTarget && (
           <UserActionModal
-            key={`${target.action}-${target.user.id}`}
-            action={target.action as ConfirmUserAction}
-            user={target.user}
+            key={`${confirmTarget.action}-${confirmTarget.user.id}`}
+            action={confirmTarget.action as ConfirmUserAction}
+            user={confirmTarget.user}
             onClose={close}
           />
         )}

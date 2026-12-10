@@ -1,8 +1,8 @@
 import type { SchoolPlan } from "../types";
 
-// Verified with probes: 2 = Basic, 3 = Standard. Premium's id is unknown (no plans endpoint is documented).
-// TODO: add Premium once the backend dev confirms its id.
-export const PLAN_IDS: Partial<Record<SchoolPlan, number>> = { Basic: 2, Standard: 3 };
+// Verified with GET platform/plans/: Free 1, Basic 2, Standard 3, Premium 4.
+// TODO: replace with the live plans list (usePlansLive) so new plans appear automatically.
+export const PLAN_IDS: Partial<Record<SchoolPlan, number>> = { Basic: 2, Standard: 3, Premium: 4 };
 
 export function planIdFor(plan: string): number | null {
   const wanted = plan.trim().toLowerCase();
