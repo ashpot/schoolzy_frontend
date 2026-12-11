@@ -4,6 +4,8 @@ export interface TeacherDetails {
   classAssigned: string;
   email: string;
   phone: string;
+  employmentNumber: string;
+  status: string;
 }
 
 export interface Subject {
@@ -20,16 +22,14 @@ export interface TeacherDashboardResponse {
     last_name: string;
     middle_name: string | null;
     full_name: string;
-    email: string;
+    email: string | null;
     phone: string | null;
     employment_number: string | null;
     photo: string;
     sex: string | null;
     status: string;
   };
-  assigned_classes: unknown[]; // TODO: backend doc shows [] with no item shape defined
-  assigned_subjects: unknown[]; // TODO: same as above
+  // TODO: item shapes unconfirmed (the doc only shows []). Mapped defensively in utils/mapDashboard.ts.
+  assigned_classes: unknown[];
+  assigned_subjects: unknown[];
 }
-
-
-

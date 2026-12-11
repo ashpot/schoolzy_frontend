@@ -21,21 +21,23 @@ export const STEP_FIELDS: (keyof CreateSchoolInput)[][] = [
   ["plan", "maxStudents"],
 ];
 
-// TODO: load from the subscription plans API once it exists
+// Price per MONTH (verified with GET platform/plans/). Student limits: Basic 200, Standard 500, Premium unlimited.
+// teachers/storageGb are not in the API and are not displayed.
+// TODO: load from usePlansLive so new plans appear automatically.
 export const PLAN_DEFAULTS: Record<SchoolPlan, { price: number; students: number; teachers: number; storageGb: number }> = {
-  Premium: { price: 450000, students: 1500, teachers: 100, storageGb: 20 },
-  Standard: { price: 180000, students: 1000, teachers: 70, storageGb: 15 },
-  Basic: { price: 85000, students: 300, teachers: 30, storageGb: 5 },
+  Premium: { price: 95000, students: 1500, teachers: 100, storageGb: 20 },
+  Standard: { price: 55000, students: 500, teachers: 70, storageGb: 15 },
+  Basic: { price: 25000, students: 200, teachers: 30, storageGb: 5 },
 };
 
 export const isSchoolPlan = (v: string): v is SchoolPlan => v in PLAN_DEFAULTS;
 
-// Only plans with a known backend id can be created (see planIds.ts). Premium returns once its id is added there.
+// Only plans with a known backend id can be created (see planIds.ts).
 export const PLAN_SELECT_OPTIONS = (Object.keys(PLAN_DEFAULTS) as SchoolPlan[])
   .filter((p) => PLAN_IDS[p] !== undefined)
   .map((p) => ({
     value: p,
-    label: `${p} · ₦${PLAN_DEFAULTS[p].price.toLocaleString("en-NG")}/yr`,
+    label: `${p} · ₦${PLAN_DEFAULTS[p].price.toLocaleString("en-NG")}/mo`,
   }));
 
 export const COUNTRY_OPTIONS = ["Nigeria", "Ghana", "Kenya", "South Africa", "Cameroon", "Other"].map((c) => ({
