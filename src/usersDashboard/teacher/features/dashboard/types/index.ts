@@ -15,6 +15,25 @@ export interface Subject {
   classes: string[];
 }
 
+// Verified with a real response (keys are Django-style double-underscore paths).
+export interface AssignedClass {
+  id: number;
+  class_group_id: number;
+  class_group__name: string;
+  class_group__parent_class__name: string;
+  class_group__parent_class__section__title: string;
+}
+
+export interface AssignedSubject {
+  id: number;
+  subject_id: number;
+  subject__name: string;
+  class_group_id: number;
+  class_group__name: string;
+  class_group__parent_class__name: string;
+  class_group__parent_class__section__title: string;
+}
+
 export interface TeacherDashboardResponse {
   profile: {
     id: number;
@@ -29,7 +48,6 @@ export interface TeacherDashboardResponse {
     sex: string | null;
     status: string;
   };
-  // TODO: item shapes unconfirmed (the doc only shows []). Mapped defensively in utils/mapDashboard.ts.
-  assigned_classes: unknown[];
-  assigned_subjects: unknown[];
+  assigned_classes: AssignedClass[];
+  assigned_subjects: AssignedSubject[];
 }

@@ -7,9 +7,9 @@ export interface EnrolledStudent {
   id: string;
   admissionNumber: string;
   fullName: string;
-  gender: "Male" | "Female";
+  gender: "Male" | "Female" | "";
   className: string;
-  attendancePercent: number;
+  photo: string | null;
 }
 
 export interface AttendanceStats {
