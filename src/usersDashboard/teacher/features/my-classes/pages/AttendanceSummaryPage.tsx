@@ -54,12 +54,12 @@ export default function AttendanceSummaryPage() {
 
       {params && data && (
         <>
-          <AttendanceStatCards stats={data.stats} />
+          <AttendanceStatCards stats={data.stats}/>
           <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] gap-6">
             <WeeklyTrendChart data={data.trend} subtitle={`${data.termName} · ${data.termRange}`} hasRecords={data.hasRecords} />
             <AttendanceDistributionChart slices={data.distribution} rate={data.stats.rate} hasRecords={data.hasRecords} />
           </div>
-          <StudentBreakdownTable students={data.students} />
+          <StudentBreakdownTable students={data.students}/>
         </>
       )}
     </motion.div>
