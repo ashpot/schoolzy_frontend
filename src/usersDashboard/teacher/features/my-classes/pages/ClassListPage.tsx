@@ -1,27 +1,41 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { fadeUp } from "../animations/variants";
 import ClassListFilterForm from "../components/class-list/ClassListFilterForm";
 import EnrolledStudentsTable from "../components/class-list/EnrolledStudentsTable";
-import { useLoadStudents } from "../hooks/useClassList";
-import { classOptions } from "../data/mockData";
+import { useAssignedClassOptions, useClassStudents } from "../hooks/useClassList";
 import type { ClassListFilterValues } from "../schemas";
 
 export default function ClassListPage() {
-  const loadStudents = useLoadStudents();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const classes = useAssignedClassOptions();
+  const students = useClassStudents(selectedId);
 
   const onSubmit = (values: ClassListFilterValues) => {
-    loadStudents.mutate(values);
+    if (values.classId === selectedId) void students.refetch();
+    else setSelectedId(values.classId);
   };
 
-  const selectedClassLabel =
-    classOptions.find((c) => c.value === loadStudents.variables?.classId)?.label ?? "";
+  const selectedLabel = classes.data?.find((c) => c.value === selectedId)?.label ?? "";
 
   return (
     <motion.div variants={fadeUp} initial="hidden" animate="show" className="dashboard-p space-y-6">
-      <ClassListFilterForm onSubmit={onSubmit} isLoading={loadStudents.isPending} />
+      <ClassListFilterForm
+        options={classes.data ?? []}
+        isLoadingOptions={classes.isLoading}
+        isOptionsError={classes.isError}
+        onSubmit={onSubmit}
+        isLoading={students.isFetching}
+      />
 
-      {loadStudents.data && (
-        <EnrolledStudentsTable className={selectedClassLabel} students={loadStudents.data} />
+      {selectedId && (
+        <EnrolledStudentsTable
+          className={selectedLabel}
+          students={students.data ?? []}
+          isLoading={students.isLoading}
+          isError={students.isError}
+          onRetry={() => void students.refetch()}
+        />
       )}
     </motion.div>
   );

@@ -67,7 +67,6 @@ import { EmailSmsPage, GatewaysPage, PlatformSettingsPage } from "@/usersDashboa
 import { RolesPage } from "@/usersDashboard/super-admin/features/roles";
 import { AuditLogsPage } from "@/usersDashboard/super-admin/features/audit";
 import { SA_PATHS } from "@/usersDashboard/super-admin/shared/config/saPaths";
-import EndpointProbePage from "@/usersDashboard/super-admin/features/debug/pages/EndpointProbePage";
 
 
 const AppRouter = () => {
@@ -166,7 +165,6 @@ const AppRouter = () => {
             <Route path={SA_PATHS.auditLogs} element={<AuditLogsPage />} />
 
             {/* more super-admin pages go here as they get built */}
-            {import.meta.env.DEV && <Route path="/super-admin/debug/probe" element={<EndpointProbePage />} />}
           </Route>
         </Route>
 

@@ -2,16 +2,16 @@ export interface Child {
   id: string;
   admissionNo: string;
   fullName: string;
-  gender: "Male" | "Female";
+  gender: string | null; // the API has no gender on children
   class: string;
 }
 
 export interface ParentDetails {
   name: string;
-  gender: "Male" | "Female";
-  address: string;
+  gender: string | null; // sex can be null
   email: string;
   phone: string;
+  status: string;
 }
 
 export interface ParentDashboardChild {
@@ -33,7 +33,7 @@ export interface ParentDashboardResponse {
     last_name: string;
     middle_name: string | null;
     full_name: string;
-    email: string;
+    email: string | null;
     phone: string | null;
     photo: string;
     sex: string | null;

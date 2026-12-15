@@ -8,9 +8,7 @@ export default function MySubjectsCard() {
   const { data: subjects = [], isLoading } = useMySubjects();
   const [search, setSearch] = useState("");
 
-  const filtered = subjects.filter((s) =>
-    s.name.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = subjects.filter((s) => s.name.toLowerCase().includes(search.toLowerCase()));
 
   return (
     <div className="bg-white rounded-2xl card-shadow overflow-hidden">
@@ -20,9 +18,7 @@ export default function MySubjectsCard() {
             <BookMarked size={16} className="text-brand-primary" />
           </span>
           <h2 className="section-title">My Subjects</h2>
-          <span className="px-2 py-0.5 rounded-full bg-blue-50 text-brand-primary text-xs font-medium">
-            {subjects.length}
-          </span>
+          <span className="px-2 py-0.5 rounded-full bg-blue-50 text-brand-primary text-xs font-medium">{subjects.length}</span>
         </div>
         <div className="relative">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
@@ -46,26 +42,20 @@ export default function MySubjectsCard() {
         <motion.tbody variants={staggerContainer} initial="hidden" animate="show">
           {!isLoading &&
             filtered.map((s) => (
-              <motion.tr
-                key={s.id}
-                variants={rowVariant}
-                className="border-t border-border-line02 hover:bg-gray-50/50"
-              >
-                <td className="px-6 py-4 text-body-small text-text-primary">{s.name}</td>
+              <motion.tr key={s.id} variants={rowVariant} className="border-t border-border-line02 hover:bg-gray-50/50">
+                <td className="px-6 py-4 text-body-small text-text-primary capitalize">{s.name}</td>
                 <td className="px-6 py-4">
-                  <span className="px-2 py-0.5 rounded-full bg-blue-50 text-brand-primary text-xs font-semibold">
-                    {s.code}
-                  </span>
+                  {s.code ? (
+                    <span className="px-2 py-0.5 rounded-full bg-blue-50 text-brand-primary text-xs font-semibold">{s.code}</span>
+                  ) : (
+                    <span className="text-text-muted">—</span>
+                  )}
                 </td>
                 <td className="px-6 py-4">
                   <div className="flex gap-1.5 flex-wrap">
+                    {s.classes.length === 0 && <span className="text-text-muted">—</span>}
                     {s.classes.map((c) => (
-                      <span
-                        key={c}
-                        className="px-2 py-0.5 rounded-full bg-bg-input text-text-secondary text-xs"
-                      >
-                        {c}
-                      </span>
+                      <span key={c} className="px-2 py-0.5 rounded-full bg-bg-input text-text-secondary text-xs">{c}</span>
                     ))}
                   </div>
                 </td>
@@ -75,7 +65,7 @@ export default function MySubjectsCard() {
       </table>
 
       {!isLoading && filtered.length === 0 && (
-        <div className="py-10 text-center text-body-small text-text-muted">No subjects found.</div>
+        <div className="py-10 text-center text-body-small text-text-muted">No subjects assigned yet.</div>
       )}
     </div>
   );

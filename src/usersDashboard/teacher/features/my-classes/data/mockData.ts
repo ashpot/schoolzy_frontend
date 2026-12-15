@@ -1,4 +1,4 @@
-import type { AttendanceDistribution, AttendanceStats, ClassOption, EnrolledStudent, StudentAttendance, WeeklyTrendPoint } from "../types";
+import type { AttendanceDistribution, AttendanceStats, ClassOption, StudentAttendance, WeeklyTrendPoint } from "../types";
 
 export const classOptions: ClassOption[] = [
   { value: "jss3a", label: "JSS 3A" },
@@ -8,21 +8,6 @@ export const classOptions: ClassOption[] = [
 export const termOptions: ClassOption[] = [
   { value: "first", label: "First Term" },
   { value: "second", label: "Second Term" },
-];
-
-export const mockEnrolledStudents: EnrolledStudent[] = [
-  { id: "1", admissionNumber: "ADM/2024/001", fullName: "Kehinde Fashola", gender: "Male", className: "JSS 3A", attendancePercent: 86 },
-  { id: "2", admissionNumber: "ADM/2024/002", fullName: "Obiageli Nnaemeka", gender: "Female", className: "JSS 3A", attendancePercent: 96 },
-  { id: "3", admissionNumber: "ADM/2024/003", fullName: "Abdulrahman Danjuma", gender: "Male", className: "JSS 3A", attendancePercent: 79 },
-  { id: "4", admissionNumber: "ADM/2024/004", fullName: "Tolani Adeola", gender: "Female", className: "JSS 3A", attendancePercent: 89 },
-  { id: "5", admissionNumber: "ADM/2024/005", fullName: "Chinonso Obi", gender: "Male", className: "JSS 3A", attendancePercent: 72 },
-  { id: "6", admissionNumber: "ADM/2024/006", fullName: "Hadiza Usman", gender: "Female", className: "JSS 3A", attendancePercent: 82 },
-  { id: "7", admissionNumber: "ADM/2024/007", fullName: "Lanre Salami", gender: "Male", className: "JSS 3A", attendancePercent: 92 },
-  { id: "8", admissionNumber: "ADM/2024/008", fullName: "Uchenna Okeke", gender: "Female", className: "JSS 3A", attendancePercent: 75 },
-  { id: "9", admissionNumber: "ADM/2024/009", fullName: "Suleiman Aliyu", gender: "Male", className: "JSS 3A", attendancePercent: 85 },
-  { id: "10", admissionNumber: "ADM/2024/010", fullName: "Adaeze Okoye", gender: "Female", className: "JSS 3A", attendancePercent: 95 },
-  { id: "11", admissionNumber: "ADM/2024/011", fullName: "Bola Adesola", gender: "Male", className: "JSS 3A", attendancePercent: 78 },
-  { id: "12", admissionNumber: "ADM/2024/012", fullName: "Emeka Chibuike", gender: "Female", className: "JSS 3A", attendancePercent: 88 },
 ];
 
 export const groupOptions: ClassOption[] = [

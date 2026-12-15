@@ -1,26 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
-import { mockStudentDetails, mockSubjects } from "../data/mockData";
+import { apiRequest } from "@/shared/lib/apiClient";
+import { DASHBOARD_ENDPOINTS } from "../api";
+import type { StudentDashboardResponse } from "../types";
+import { mapStudent, mapStudentSubjects } from "../utils/mapDashboard";
 
-export const useStudentDetails = () => {
-  return useQuery({
-    queryKey: ["student-details"],
-    queryFn: async () => {
-      // TODO: Replace with actual API call
-      // return api.get("/students/me");
-      await new Promise((r) => setTimeout(r, 400));
-      return mockStudentDetails;
-    },
-  });
-};
+// Both hooks share one cached request; each maps the part it needs.
+const KEY = ["dashboard", "student"] as const;
+const load = () => apiRequest<StudentDashboardResponse>(DASHBOARD_ENDPOINTS.STUDENT);
 
-export const useMySubjects = () => {
-  return useQuery({
-    queryKey: ["student-subjects"],
-    queryFn: async () => {
-      // TODO: Replace with actual API call
-      // return api.get("/students/me/subjects");
-      await new Promise((r) => setTimeout(r, 400));
-      return mockSubjects;
-    },
-  });
-};
+export const useStudentDetails = () =>
+  useQuery({ queryKey: KEY, queryFn: load, staleTime: 30_000, select: mapStudent });
+
+export const useMySubjects = () =>
+  useQuery({ queryKey: KEY, queryFn: load, staleTime: 30_000, select: mapStudentSubjects });

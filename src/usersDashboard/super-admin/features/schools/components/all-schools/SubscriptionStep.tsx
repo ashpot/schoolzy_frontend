@@ -52,7 +52,7 @@ export default function SubscriptionStep({ isLoading }: { isLoading: boolean }) 
         >
           <p className="text-[11px] font-semibold uppercase tracking-wider text-sa-blue-text">{plan} plan summary</p>
           <p className="mt-1 text-sm text-text-primary">
-            {formatNaira(info.price)}/yr · Up to {info.students} students, {info.teachers} teachers, {info.storageGb} GB storage
+            {formatNaira(info.price)}/month · suggested capacity {info.students} students
           </p>
         </motion.div>
       )}

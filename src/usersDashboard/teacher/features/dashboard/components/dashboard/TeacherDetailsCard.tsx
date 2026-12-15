@@ -1,9 +1,20 @@
-import { Mail, Phone, BookOpen } from "lucide-react";
+import { Mail, Phone, BookOpen, BadgeCheck, IdCard } from "lucide-react";
 import { useTeacherDetails } from "../../hooks/useDashboard";
 import { avatarColor, getInitials } from "../../utils/avatar";
 
 export default function TeacherDetailsCard() {
-  const { data: teacher, isLoading } = useTeacherDetails();
+  const { data: teacher, isLoading, isError, refetch } = useTeacherDetails();
+
+  if (isError) {
+    return (
+      <div role="alert" className="bg-white rounded-2xl card-shadow p-6 text-center space-y-3">
+        <p className="text-body-small text-text-secondary">We couldn&apos;t load your details.</p>
+        <button type="button" onClick={() => refetch()} className="px-4 py-2 rounded-lg border border-border-line02 text-sm hover:bg-bg-input">
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   if (isLoading || !teacher) {
     return (
@@ -23,11 +34,7 @@ export default function TeacherDetailsCard() {
       </div>
 
       <div className="flex flex-col items-center text-center mb-6">
-        <div
-          className={`w-16 h-16 rounded-full flex-center text-lg font-semibold mb-3 ${avatarColor(
-            teacher.name
-          )}`}
-        >
+        <div className={`w-16 h-16 rounded-full flex-center text-lg font-semibold mb-3 ${avatarColor(teacher.name)}`}>
           {getInitials(teacher.name)}
         </div>
         <h3 className="text-body font-semibold text-text-primary">{teacher.name}</h3>
@@ -38,8 +45,10 @@ export default function TeacherDetailsCard() {
 
       <div className="border-t border-border-line02 pt-4 space-y-4">
         <DetailRow icon={<BookOpen size={14} />} label="Class Assigned" value={teacher.classAssigned} />
+        <DetailRow icon={<IdCard size={14} />} label="Employment Number" value={teacher.employmentNumber} />
         <DetailRow icon={<Mail size={14} />} label="Email Address" value={teacher.email} />
         <DetailRow icon={<Phone size={14} />} label="Phone Number" value={teacher.phone} />
+        <DetailRow icon={<BadgeCheck size={14} />} label="Status" value={teacher.status} />
       </div>
     </div>
   );

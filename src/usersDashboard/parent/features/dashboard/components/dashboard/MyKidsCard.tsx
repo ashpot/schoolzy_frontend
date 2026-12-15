@@ -10,12 +10,9 @@ const AVATAR_COLORS = [
   "bg-amber-100 text-amber-700",
 ];
 
-function avatarColor(name: string) {
-  return AVATAR_COLORS[name.charCodeAt(0) % AVATAR_COLORS.length];
-}
-function getInitials(name: string) {
-  return name.split(" ").slice(0, 2).map((n) => n[0]).join("").toUpperCase();
-}
+const avatarColor = (name: string) => AVATAR_COLORS[(name.charCodeAt(0) || 0) % AVATAR_COLORS.length];
+const getInitials = (name: string) =>
+  name.split(" ").filter(Boolean).slice(0, 2).map((n) => n[0]).join("").toUpperCase() || "?";
 
 export default function MyKidsCard({ children }: { children: Child[] }) {
   return (
@@ -27,7 +24,7 @@ export default function MyKidsCard({ children }: { children: Child[] }) {
           </div>
           <h2 className="section-title">My Kids</h2>
         </div>
-        <span className="w-6 h-6 rounded-full bg-blue-50 text-brand-primary text-xs flex-center font-medium">
+        <span className="min-w-6 h-6 px-1.5 rounded-full bg-blue-50 text-brand-primary text-xs flex-center font-medium">
           {children.length}
         </span>
       </div>
@@ -37,7 +34,6 @@ export default function MyKidsCard({ children }: { children: Child[] }) {
           <tr className="text-xs text-text-muted uppercase">
             <th className="pb-3 font-medium">Admission No.</th>
             <th className="pb-3 font-medium">Full Name</th>
-            <th className="pb-3 font-medium">Gender</th>
             <th className="pb-3 font-medium">Class</th>
           </tr>
         </thead>
@@ -50,19 +46,18 @@ export default function MyKidsCard({ children }: { children: Child[] }) {
                   <div className={`w-7 h-7 rounded-full flex-center text-xs font-semibold ${avatarColor(child.fullName)}`}>
                     {getInitials(child.fullName)}
                   </div>
-                  <span className="text-body text-text-primary">{child.fullName}</span>
+                  <span className="text-body text-text-primary capitalize">{child.fullName}</span>
                 </div>
-              </td>
-              <td className="py-3">
-                <span className={`px-2 py-0.5 rounded-full text-xs ${child.gender === "Male" ? "bg-blue-50 text-blue-600" : "bg-pink-50 text-pink-600"}`}>
-                  {child.gender}
-                </span>
               </td>
               <td className="py-3 text-body-small text-text-secondary">{child.class}</td>
             </motion.tr>
           ))}
         </motion.tbody>
       </table>
+
+      {children.length === 0 && (
+        <p className="py-8 text-center text-body-small text-text-muted">No children linked to your account yet.</p>
+      )}
     </div>
   );
 }
