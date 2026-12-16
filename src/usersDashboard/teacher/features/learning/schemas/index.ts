@@ -1,11 +1,9 @@
 import { z } from "zod";
 
-export const attendanceSetupSchema = z.object({
-  classId: z.string().min(1, "Select a class"),
-  groupId: z.string().min(1, "Select a group"),
-  date: z.string().min(1, "Select a date"),
+export const loadAttendanceSchema = z.object({
+  classGroup: z.string().min(1, "Please select a class"),
 });
-export type AttendanceSetupValues = z.infer<typeof attendanceSetupSchema>;
+export type LoadAttendanceValues = z.infer<typeof loadAttendanceSchema>;
 
 export const uploadLessonNoteSchema = z.object({
   title: z.string().min(1, "Title is required"),
