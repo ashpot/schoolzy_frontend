@@ -1,15 +1,21 @@
-import { CalendarCheck } from "lucide-react";
+import { motion } from "framer-motion";
+import { Users } from "lucide-react";
 
 export default function AttendanceEmptyState() {
   return (
-    <div className="bg-white rounded-2xl card-shadow h-full min-h-[420px] flex-center flex-col text-center p-6">
-      <span className="w-14 h-14 rounded-full bg-blue-50 flex-center mb-4">
-        <CalendarCheck size={22} className="text-brand-primary" />
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="bg-white rounded-2xl card-shadow p-12 flex flex-col items-center gap-2 text-center"
+    >
+      <span className="w-14 h-14 rounded-full bg-blue-50 flex-center">
+        <Users size={22} className="text-brand-primary" />
       </span>
-      <p className="text-body font-semibold text-text-primary">Ready to take attendance</p>
-      <p className="text-body-small text-text-muted mt-1">
-        Select a class, group and date above, then click <span className="font-medium text-text-secondary">Load Students</span>
+      <p className="text-sm font-medium text-text-primary">No class loaded</p>
+      <p className="text-body-small text-text-secondary">
+        Choose one of your classes and press Load Students to start marking.
       </p>
-    </div>
+    </motion.div>
   );
 }

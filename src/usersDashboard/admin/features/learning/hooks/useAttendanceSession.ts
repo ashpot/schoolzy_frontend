@@ -28,6 +28,8 @@ export function useAttendanceSession() {
   const [loadError, setLoadError] = useState<string | undefined>();
   const loadId = useRef(0); // ignores stale responses if load() is called again
 
+  const markedCount = students.filter((s) => s.status !== "unmarked").length;
+
   useEffect(() => {
     if (!session || saved) return;
     const marks = Object.fromEntries(students.map((s) => [s.id, s.status]));
@@ -40,6 +42,7 @@ export function useAttendanceSession() {
     const date = draft?.date ?? localDateString();
     setLoading(true);
     setLoadError(undefined);
+    saveMutation.reset(); // clear a stale save error from a previous class
     try {
       const { students: fresh, prefilled: existing } = await loadMutation.mutateAsync({
         classGroupId: Number(classGroupId),
@@ -66,6 +69,7 @@ export function useAttendanceSession() {
   const discard = () => {
     loadId.current += 1; // invalidate any in-flight load
     clearDraft();
+    saveMutation.reset();
     setSession(null);
     setStudents([]);
     setDirty(false);
@@ -86,21 +90,14 @@ export function useAttendanceSession() {
 
   const toggleStatus = (id: string, status: AttendanceStatus) =>
     edit((prev) =>
-      prev.map((s) => {
-        if (s.id !== id) return s;
-        const next: AttendanceStatus = s.status === status ? "unmarked" : status;
-        return { ...s, status: next };
-      })
+      prev.map((s) => (s.id !== id ? s : { ...s, status: s.status === status ? "unmarked" : status }))
     );
 
-  const markAllPresent = () =>
-    edit((prev) => prev.map((s) => ({ ...s, status: "present" as const })));
-
-  const resetAll = () =>
-    edit((prev) => prev.map((s) => ({ ...s, status: "unmarked" as const })));
+  const markAllPresent = () => edit((prev) => prev.map((s) => ({ ...s, status: "present" as const })));
+  const resetAll = () => edit((prev) => prev.map((s) => ({ ...s, status: "unmarked" as const })));
 
   const save = () => {
-    if (!session) return;
+    if (!session || markedCount === 0) return; // nothing to send
     saveMutation.mutate(
       { classGroupId: Number(session.classGroupId), date: session.date, students },
       {
@@ -114,20 +111,15 @@ export function useAttendanceSession() {
     );
   };
 
-  const changeSearch = (value: string) => {
-    setSearch(value);
-    setPage(1);
-  };
-
   return {
-    initialDraft, session, students, dirty, saved, prefilled, resumed, search, page,
+    initialDraft, session, students, dirty, saved, prefilled, resumed, search, page, markedCount,
     locked: session !== null && !saved,
     isLoading: loading,
     loadError,
     isSaving: saveMutation.isPending,
     saveError: saveMutation.error?.message,
     load, discard, save, toggleStatus, markAllPresent, resetAll,
-    setSearch: changeSearch,
+    setSearch: (v: string) => { setSearch(v); setPage(1); },
     setPage,
   };
 }
