@@ -15,14 +15,6 @@ export const uploadOmittedFiltersSchema = z.object({
 });
 export type UploadOmittedFiltersValues = z.infer<typeof uploadOmittedFiltersSchema>;
 
-export const uploadResultsFiltersSchema = z.object({
-  classId: z.string().min(1, "Required"),
-  subjectId: z.string().min(1, "Required"),
-  assessmentType: z.string().min(1, "Required"),
-  term: z.string().min(1, "Required"),
-});
-export type UploadResultsFiltersValues = z.infer<typeof uploadResultsFiltersSchema>;
-
 export const viewResultsSearchSchema = z.object({
   classId: z.string().min(1, "Required"),
   studentId: z.string().min(1, "Required"),

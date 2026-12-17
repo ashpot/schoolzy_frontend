@@ -14,9 +14,10 @@ interface ResultsScoreCardProps {
 
 export default function ResultsScoreCard({ sheet, inputs, original, search, onSearchChange, onChange }: ResultsScoreCardProps) {
   const summaries = sheet.rows.map((r) => summarizeRow(sheet.columns, inputs[String(r.studentId)]));
-  const complete = summaries.filter((x) => x.filled === sheet.columns.length).length;
+  // A row with an invalid score is not complete
+  const complete = summaries.filter((x) => x.filled === sheet.columns.length && !x.invalid).length;
 
-  // Stats only count fully entered students, so partial totals never skew them
+  // Stats only count fully entered, valid students, so partial totals never skew them
   const graded = summaries.filter((x) => x.grade !== null);
   const totals = graded.map((x) => x.total as number);
   const max = graded[0]?.max;

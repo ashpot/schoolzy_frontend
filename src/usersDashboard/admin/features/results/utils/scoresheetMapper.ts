@@ -2,8 +2,7 @@ import { titleCase } from "@/usersDashboard/admin/features/learning/shared/utils
 import type {
   AssessmentTypeRaw, BulkScoresPayload, ScoreInputs, Scoresheet, ScoresheetResponse, ScoresheetSetup,
 } from "../types/uploadResults";
-import { cellValue } from "./scoreSheetMath";
-
+import { cellValue, normalize } from "./scoreSheetMath";
 
 export function toScoresheet(r: ScoresheetResponse, meta: Map<number, AssessmentTypeRaw>): Scoresheet {
   return {
@@ -11,12 +10,15 @@ export function toScoresheet(r: ScoresheetResponse, meta: Map<number, Assessment
     subject: titleCase(r.subject.name),
     term: titleCase(r.term.name),
     session: r.term.session,
-    columns: r.assessment_types.map((t) => ({
-      id: t.id,
-      name: titleCase(t.name),
-      max: meta.get(t.id)?.base_mark ?? null, // null → no limit shown, total can't be computed
-      weight: meta.get(t.id)?.terminal_percentage ?? null,
-    })),
+    columns: r.assessment_types.map((t) => {
+      const base = meta.get(t.id)?.base_mark;
+      return {
+        id: t.id,
+        name: titleCase(t.name),
+        max: base && base > 0 ? base : null, // base mark 0 = no limit, total can't be computed
+        weight: meta.get(t.id)?.terminal_percentage ?? null,
+      };
+    }),
     rows: r.students
       .map((s) => ({
         studentId: s.id,
@@ -45,8 +47,8 @@ export function buildPayload(
 ): BulkScoresPayload {
   const students = sheet.rows.flatMap((r) => {
     const score = sheet.columns.flatMap((c) => {
-      const now = cellValue(inputs, r.studentId, c.id).trim();
-      const changed = now !== cellValue(original, r.studentId, c.id);
+      const now = normalize(cellValue(inputs, r.studentId, c.id));
+      const changed = now !== normalize(cellValue(original, r.studentId, c.id));
       return now !== "" && changed ? [{ assessment_type: c.id, score: Number(now) }] : [];
     });
     return score.length ? [{ id: r.studentId, student_session_record_id: r.recordId, score }] : [];
