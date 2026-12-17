@@ -1,4 +1,4 @@
-import { BarChart3 } from "lucide-react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { fadeUp } from "../animations/variants";
 import AttendanceFilterForm from "../components/attendance-summary/AttendanceFilterForm";
@@ -6,46 +6,60 @@ import AttendanceStatCards from "../components/attendance-summary/AttendanceStat
 import WeeklyTrendChart from "../components/attendance-summary/WeeklyTrendChart";
 import AttendanceDistributionChart from "../components/attendance-summary/AttendanceDistributionChart";
 import StudentBreakdownTable from "../components/attendance-summary/StudentBreakdownTable";
-import { useLoadAttendanceSummary } from "../hooks/useAttendanceSummary";
+import { useAssignedClassOptions } from "../hooks/useClassList";
+import { useAttendanceSummary, useTermOptions, type SummaryParams } from "../hooks/useAttendanceSummary";
 import type { AttendanceFilterValues } from "../schemas";
 
 export default function AttendanceSummaryPage() {
-  const summary = useLoadAttendanceSummary();
+  const [params, setParams] = useState<SummaryParams | null>(null);
+  const classes = useAssignedClassOptions();
+  const terms = useTermOptions();
+  const summary = useAttendanceSummary(params);
 
-  const onSubmit = (values: AttendanceFilterValues) => summary.mutate(values);
-  const onReset = () => summary.reset();
+  const onSubmit = (v: AttendanceFilterValues) => {
+    if (params && params.classId === v.classId && params.termId === v.termId) void summary.refetch();
+    else setParams({ classId: v.classId, termId: v.termId });
+  };
+
+  const data = summary.data;
 
   return (
     <motion.div variants={fadeUp} initial="hidden" animate="show" className="dashboard-p space-y-6">
-      <div>
-        <h1 className="page-title">Attendance Summaries</h1>
-        <p className="text-body-small text-text-secondary mt-1">
-          View class-level attendance analytics, trends and per-student breakdowns
+      <AttendanceFilterForm
+        classes={{ options: classes.data ?? [], isLoading: classes.isLoading, isError: classes.isError }}
+        terms={{ options: terms.data ?? [], isLoading: terms.isLoading, isError: terms.isError }}
+        onSubmit={onSubmit}
+        onReset={() => setParams(null)}
+        isLoading={summary.isFetching}
+      />
+
+      {!params && (
+        <p className="bg-white rounded-2xl card-shadow p-10 text-center text-sm text-text-secondary">
+          Select a class and term to view the attendance summary.
         </p>
-      </div>
+      )}
 
-      <AttendanceFilterForm onSubmit={onSubmit} onReset={onReset} isLoading={summary.isPending} />
+      {params && summary.isLoading && (
+        <p className="bg-white rounded-2xl card-shadow p-10 text-center text-sm text-text-secondary">Loading summary…</p>
+      )}
 
-      {!summary.data && !summary.isPending && (
-        <div className="bg-white rounded-2xl card-shadow py-16 flex flex-col items-center text-center">
-          <span className="w-12 h-12 rounded-full bg-blue-50 flex-center mb-3">
-            <BarChart3 size={20} className="text-brand-primary" />
-          </span>
-          <p className="text-body font-semibold text-text-primary">No data loaded yet</p>
-          <p className="text-body-small text-text-muted mt-1">
-            Select a class, group, term and session above, then click Load Summary
-          </p>
+      {params && summary.isError && (
+        <div className="bg-white rounded-2xl card-shadow p-10 text-center space-y-3">
+          <p className="text-sm text-danger">Could not load the attendance summary.</p>
+          <button type="button" onClick={() => void summary.refetch()} className="px-4 py-2 text-sm rounded-xl border border-border-line02 hover:border-brand-primary hover:text-brand-primary">
+            Retry
+          </button>
         </div>
       )}
 
-      {summary.data && (
+      {params && data && (
         <>
-          <AttendanceStatCards stats={summary.data.stats} />
-          <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-4">
-            <WeeklyTrendChart data={summary.data.trend} />
-            <AttendanceDistributionChart data={summary.data.distribution} />
+          <AttendanceStatCards stats={data.stats}/>
+          <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] gap-6">
+            <WeeklyTrendChart data={data.trend} subtitle={`${data.termName} · ${data.termRange}`} hasRecords={data.hasRecords} />
+            <AttendanceDistributionChart slices={data.distribution} rate={data.stats.rate} hasRecords={data.hasRecords} />
           </div>
-          <StudentBreakdownTable students={summary.data.students} />
+          <StudentBreakdownTable students={data.students}/>
         </>
       )}
     </motion.div>

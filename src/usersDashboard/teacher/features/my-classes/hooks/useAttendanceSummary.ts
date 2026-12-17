@@ -1,24 +1,28 @@
-import { useMutation } from "@tanstack/react-query";
-import {
-  mockAttendanceStats,
-  mockWeeklyTrend,
-  mockDistribution,
-  mockStudentAttendance,
-} from "../data/mockData";
-import type { AttendanceFilterValues } from "../schemas";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/shared/lib/apiClient";
+import { ATTENDANCE_ENDPOINTS } from "../api";
+import { mapAttendanceSummary, mapTermOptions } from "../utils/mapAttendanceSummary";
+import type { RawAttendanceSummary, RawTerm } from "../types/api";
 
-export const useLoadAttendanceSummary = () => {
-  return useMutation({
-    mutationFn: async (_filters: AttendanceFilterValues) => {
-      // TODO: Replace with actual API call
-      // return api.get("/attendance/summary", { params: filters });
-      await new Promise((r) => setTimeout(r, 800));
-      return {
-        stats: mockAttendanceStats,
-        trend: mockWeeklyTrend,
-        distribution: mockDistribution,
-        students: mockStudentAttendance,
-      };
-    },
+export interface SummaryParams {
+  classId: string;
+  termId: string;
+}
+
+export const useTermOptions = () =>
+  useQuery({
+    queryKey: ["my-classes", "terms"],
+    queryFn: () => apiRequest<RawTerm[]>(ATTENDANCE_ENDPOINTS.terms),
+    select: mapTermOptions,
   });
-};
+
+export const useAttendanceSummary = (params: SummaryParams | null) =>
+  useQuery({
+    queryKey: ["attendance-summary", params?.classId, params?.termId],
+    queryFn: () => {
+      const p = params as SummaryParams;
+      return apiRequest<RawAttendanceSummary>(ATTENDANCE_ENDPOINTS.summary(p.classId, p.termId));
+    },
+    enabled: Boolean(params),
+    select: mapAttendanceSummary,
+  });
