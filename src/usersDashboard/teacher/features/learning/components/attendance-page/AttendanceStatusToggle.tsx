@@ -1,32 +1,34 @@
-import type { AttendanceStatusValue } from "../../types";
+import type { AttendanceStatus } from "../../types/attendance";
 
-const STATUS_STYLES: Record<Exclude<AttendanceStatusValue, null>, string> = {
-  Present: "bg-green-600 text-white",
-  Absent: "bg-danger text-white",
-  Late: "bg-warning text-white",
-};
+type Marked = Exclude<AttendanceStatus, "unmarked">;
 
-export default function AttendanceStatusToggle({
-  value,
-  onChange,
-}: {
-  value: AttendanceStatusValue;
-  onChange: (status: Exclude<AttendanceStatusValue, null>) => void;
-}) {
-  const options: Exclude<AttendanceStatusValue, null>[] = ["Present", "Absent", "Late"];
+const OPTIONS: { value: Marked; label: string; on: string }[] = [
+  { value: "present", label: "Present", on: "bg-green-500 border-green-500 text-white" },
+  { value: "absent", label: "Absent", on: "bg-danger border-danger text-white" },
+  { value: "late", label: "Late", on: "bg-warning border-warning text-white" },
+];
 
+interface Props {
+  status: AttendanceStatus;
+  onChange: (status: Marked) => void;
+}
+
+export default function AttendanceStatusToggle({ status, onChange }: Props) {
   return (
-    <div className="flex items-center gap-2">
-      {options.map((opt) => (
+    <div className="flex items-center gap-1.5">
+      {OPTIONS.map((o) => (
         <button
-          key={opt}
+          key={o.value}
           type="button"
-          onClick={() => onChange(opt)}
-          className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-            value === opt ? STATUS_STYLES[opt] : "bg-bg-input text-text-secondary hover:bg-gray-200"
+          onClick={() => onChange(o.value)}
+          aria-pressed={status === o.value}
+          className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
+            status === o.value
+              ? o.on
+              : "border-border-line02 bg-bg-input text-text-secondary hover:border-brand-primary hover:text-brand-primary"
           }`}
         >
-          {opt}
+          {o.label}
         </button>
       ))}
     </div>
