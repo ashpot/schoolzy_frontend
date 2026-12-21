@@ -8,14 +8,13 @@ function ordinal(n: number) {
 }
 
 export default function ResultStats({ result }: { result: ResultSheet }) {
-  const passed = result.subjects.filter((s) => s.grade !== "F").length;
-  const failed = result.subjects.length - passed;
+  const position = result.classPosition === null ? "—" : ordinal(result.classPosition);
 
   const stats = [
-    { icon: TrendingUp, value: `${result.overallAverage}%`, label: "Overall Average", tone: "text-brand-primary bg-blue-50" },
-    { icon: Award, value: ordinal(result.classPosition), label: "Class Position", tone: "text-amber-600 bg-amber-50" },
-    { icon: CheckCircle2, value: passed, label: "Subjects Passed", tone: "text-green-600 bg-green-50" },
-    { icon: XCircle, value: failed, label: "Subjects Failed", tone: "text-danger bg-red-50" },
+    { icon: TrendingUp, value: result.average, label: "Overall Average", tone: "text-brand-primary bg-blue-50" },
+    { icon: Award, value: position, label: result.classSize ? `Class Position of ${result.classSize}` : "Class Position", tone: "text-amber-600 bg-amber-50" },
+    { icon: CheckCircle2, value: result.passed, label: "Subjects Passed", tone: "text-green-600 bg-green-50" },
+    { icon: XCircle, value: result.failed, label: "Subjects Failed", tone: "text-danger bg-red-50" },
   ];
 
   return (
